@@ -1648,14 +1648,17 @@ document.getElementById('composerForm').addEventListener('submit', async ev => {
     ];
     const hasMedia = attached.some(a => a.kind === 'image' || a.kind === 'pdf');
     let effectiveModel = modelSelect.value;
+    const reqHeaders = apiHeaders();
     const isVisionCapable = /(gemini|gpt-4o|gpt-5|claude-3|claude-4|claude-sonnet|vision|vl|pixtral|llava)/i.test(effectiveModel);
     if (hasMedia && !isVisionCapable) {
       effectiveModel = 'gemini-2.5-flash';
-      metricsEl.textContent = '👁 Visão/PDF → gemini-2.5-flash';
+      delete reqHeaders['X-Upstream-Url'];
+      delete reqHeaders['X-Api-Key'];
+      metricsEl.textContent = '👁 Visão/PDF → Google Gemini 2.5 Flash';
     }
     const resp = await fetch('api.php?p=/v1/chat/completions', {
       method: 'POST',
-      headers: apiHeaders(),
+      headers: reqHeaders,
       body: JSON.stringify({
         model: effectiveModel,
         messages: apiMessages,
