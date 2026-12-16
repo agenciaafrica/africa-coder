@@ -973,6 +973,7 @@ function renderMarkdown(text, isStreaming = false) {
             <div class="code-bar-acts">
               <button class="copy-btn" type="button" onclick="toggleCodeMode(this)">JSON</button>
               <button class="copy-btn" type="button" onclick="downloadCode(this)">⬇ Baixar</button>
+              <button class="copy-btn" type="button" onclick="downloadCodeMd(this)">⬇ .md</button>
               <button class="copy-btn" type="button" onclick="copyCode(this)">Copiar</button>
               <button class="copy-btn" type="button" onclick="toggleCode(this)">Recolher</button>
             </div>
@@ -1049,6 +1050,31 @@ window.downloadCode = function(btn) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 };
 
+window.downloadCodeMd = function(btn) {
+  const wrap = btn.closest('.code-wrap');
+  const lang = (wrap.dataset.lang || 'txt').toLowerCase();
+  const isJsonMode = wrap.dataset.mode === 'json';
+  const content = wrap.querySelector('code').textContent;
+  const fenceLang = isJsonMode ? 'json' : lang;
+  const md = '```' + fenceLang + '\n' + content + '\n```\n';
+  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `africa-coder-${fenceLang}.md`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+};
+
+window.downloadBotMsgMd = function(btn) {
+  const raw = btn.closest('.bot-card').dataset.raw || '';
+  const blob = new Blob([raw + '\n'], { type: 'text/markdown;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `africa-claw-resposta-${Date.now().toString(36)}.md`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+};
+
 window.toggleBotCard = function(btn) {
   const card = btn.closest('.bot-card');
   card.classList.toggle('collapsed');
@@ -1068,6 +1094,7 @@ function wrapBotCardHtml(rawText, modelName, isStreaming = false) {
     <div class="bot-card-head">
       <div class="bot-card-title"><span class="star">✦</span><span>Africa/Claw</span><span style="font-weight:400;color:var(--text-muted);font-size:11px;">· ${escapeHtml(modelName || modelSelect.value)}${isStreaming ? ' · gerando...' : ''}</span></div>
       <div class="bot-card-actions">
+        <button class="card-act-btn" type="button" onclick="downloadBotMsgMd(this)">⬇ .md</button>
         <button class="card-act-btn" type="button" onclick="copyBotMsg(this)">Copiar</button>
         <button class="card-act-btn" type="button" onclick="toggleBotCard(this)">▾ Recolher</button>
       </div>
