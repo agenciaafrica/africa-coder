@@ -363,11 +363,12 @@
     <div class="chat-list" id="chatList"></div>
 
     <div class="sb-footer">
-      <div class="user-pill" id="btnOpenApiSb" title="Configurar API externa">
-        <span class="avatar">AF</span>
-        <span>Configurar API</span>
+      <div class="user-pill" id="btnOpenAuth" title="Conta / Sair">
+        <span class="avatar" id="userAvatar">AF</span>
+        <span id="userNameLabel">Entrar</span>
       </div>
       <div style="display:flex;align-items:center;gap:6px;">
+        <button class="icon-btn" id="btnLogout" title="Sair da conta" style="display:none;width:26px;height:26px;font-size:13px;">⎋</button>
         <span class="dot" id="healthDot"></span>
         <span id="healthTxt">...</span>
       </div>
@@ -425,6 +426,36 @@
       </div>
     </section>
   </main>
+</div>
+
+<!-- Modal Login / Cadastro (SQL) -->
+<div class="modal-bg" id="authModal" style="z-index:120;">
+  <div class="modal" style="width:min(420px,100%);">
+    <div class="modal-head">
+      <h2 id="authTitle">Entrar no Africa/Claw</h2>
+      <button class="icon-btn" id="btnCloseAuth" title="Fechar">✕</button>
+    </div>
+    <div style="display:flex;gap:8px;border-bottom:1px solid var(--border);padding-bottom:10px;">
+      <button class="btn-primary" id="tabLogin" type="button" style="flex:1;padding:7px;">Entrar</button>
+      <button class="btn-ghost" id="tabRegister" type="button" style="flex:1;padding:7px;">Criar conta</button>
+    </div>
+    <form id="authForm" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="field" id="authNameField" style="display:none;">
+        <label>Nome</label>
+        <input id="authName" type="text" placeholder="Seu nome" />
+      </div>
+      <div class="field">
+        <label>E-mail</label>
+        <input id="authEmail" type="email" required placeholder="voce@exemplo.com" />
+      </div>
+      <div class="field">
+        <label>Senha (mín. 6 caracteres)</label>
+        <input id="authPass" type="password" required minlength="6" placeholder="••••••••" />
+      </div>
+      <div id="authStatus" class="modal-status"></div>
+      <button class="btn-primary" id="btnAuthSubmit" type="submit" style="width:100%;padding:10px;">Entrar</button>
+    </form>
+  </div>
 </div>
 
 <!-- Modal API Externa + Detecção Automática de Modelos -->
@@ -645,6 +676,7 @@ personaPreset.onchange = () => { sysPromptInput.value = PERSONA_PROMPTS[personaP
 
 function saveApiCfg() {
   localStorage.setItem('africa_claw_api', JSON.stringify(apiCfg));
+  if (typeof syncStateToSql === 'function') syncStateToSql();
 }
 
 function apiHeaders() {
@@ -736,7 +768,6 @@ function openApiModal() {
   apiModal.classList.add('open');
 }
 document.getElementById('btnOpenApi').onclick = openApiModal;
-document.getElementById('btnOpenApiSb').onclick = () => { app.classList.remove('sb-open'); openApiModal(); };
 document.getElementById('btnCloseModal').onclick = () => apiModal.classList.remove('open');
 apiModal.onclick = ev => { if (ev.target === apiModal) apiModal.classList.remove('open'); };
 
@@ -884,7 +915,10 @@ initConnection();
 let chats = JSON.parse(localStorage.getItem('africa_claw_chats') || '[]');
 let activeId = null;
 
-function saveChats() { localStorage.setItem('africa_claw_chats', JSON.stringify(chats.slice(0, 30))); }
+function saveChats() {
+  localStorage.setItem('africa_claw_chats', JSON.stringify(chats.slice(0, 30)));
+  if (typeof syncStateToSql === 'function') syncStateToSql();
+}
 function getActive() { return chats.find(c => c.id === activeId) || null; }
 
 function escapeHtml(s) {
@@ -1367,6 +1401,7 @@ function saveExt() {
   const actSk = skills.filter(s => s.enabled).length;
   const actPl = plugins.filter(p => p.enabled).length;
   document.getElementById('btnOpenSkills').textContent = `⚡ Skills (${actSk}) · Plugins (${actPl})`;
+  if (typeof syncStateToSql === 'function') syncStateToSql();
 }
 
 function renderSkillsList() {
@@ -1622,6 +1657,168 @@ if (location.hash.startsWith('#share=')) {
     }
   } catch {}
 }
+
+// === SQL AUTH & PER-USER CONFIG SYNC ===
+const authModal = document.getElementById('authModal');
+const authForm = document.getElementById('authForm');
+const authNameField = document.getElementById('authNameField');
+const authName = document.getElementById('authName');
+const authEmail = document.getElementById('authEmail');
+const authPass = document.getElementById('authPass');
+const authStatus = document.getElementById('authStatus');
+const btnAuthSubmit = document.getElementById('btnAuthSubmit');
+const userNameLabel = document.getElementById('userNameLabel');
+const userAvatar = document.getElementById('userAvatar');
+const btnLogout = document.getElementById('btnLogout');
+
+let authMode = 'login';
+let authToken = localStorage.getItem('africa_claw_token') || '';
+let currentUser = null;
+let syncTimer = null;
+
+function setAuthMode(mode) {
+  authMode = mode;
+  const isReg = mode === 'register';
+  authNameField.style.display = isReg ? 'flex' : 'none';
+  authName.required = isReg;
+  document.getElementById('authTitle').textContent = isReg ? 'Criar conta no Africa/Claw' : 'Entrar no Africa/Claw';
+  btnAuthSubmit.textContent = isReg ? 'Criar conta e entrar' : 'Entrar';
+  document.getElementById('tabLogin').className = isReg ? 'btn-ghost' : 'btn-primary';
+  document.getElementById('tabRegister').className = isReg ? 'btn-primary' : 'btn-ghost';
+  authStatus.textContent = '';
+}
+document.getElementById('tabLogin').onclick = () => setAuthMode('login');
+document.getElementById('tabRegister').onclick = () => setAuthMode('register');
+document.getElementById('btnOpenAuth').onclick = () => { if (!currentUser) authModal.classList.add('open'); else openApiModal(); };
+document.getElementById('btnCloseAuth').onclick = () => authModal.classList.remove('open');
+
+function applySqlUser(user, state) {
+  currentUser = user;
+  const initials = (user.name || 'AF').split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase();
+  userAvatar.textContent = initials;
+  userNameLabel.textContent = user.name;
+  btnLogout.style.display = 'inline-flex';
+  const h = new Date().getHours();
+  document.getElementById('greeting').textContent =
+    (h < 12 ? 'Bom dia, ' : h < 18 ? 'Boa tarde, ' : 'Boa noite, ') + user.name;
+
+  if (state) {
+    if (state.api_cfg) {
+      apiCfg = { ...apiCfg, ...state.api_cfg };
+      localStorage.setItem('africa_claw_api', JSON.stringify(apiCfg));
+      populateModels(apiCfg.models);
+    }
+    if (Array.isArray(state.skills)) {
+      skills = state.skills;
+      localStorage.setItem('africa_claw_skills', JSON.stringify(skills));
+    }
+    if (Array.isArray(state.plugins)) {
+      plugins = state.plugins;
+      localStorage.setItem('africa_claw_plugins', JSON.stringify(plugins));
+    }
+    if (Array.isArray(state.chats)) {
+      chats = state.chats;
+      activeId = chats[0]?.id || null;
+      localStorage.setItem('africa_claw_chats', JSON.stringify(chats));
+    }
+    if (state.gh_cfg) {
+      ghCfg = state.gh_cfg;
+      ghOwner.value = ghCfg.owner || 'agenciaafrica';
+      ghToken.value = ghCfg.token || '';
+      localStorage.setItem('africa_claw_gh', JSON.stringify(ghCfg));
+    }
+    const actSk = skills.filter(s => s.enabled).length;
+    const actPl = plugins.filter(p => p.enabled).length;
+    document.getElementById('btnOpenSkills').textContent = `⚡ Skills (${actSk}) · Plugins (${actPl})`;
+    renderSidebar();
+    renderChat();
+  }
+}
+
+window.syncStateToSql = function() {
+  if (!authToken) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => {
+    fetch('auth.php?action=save_state', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Auth-Token': authToken },
+      body: JSON.stringify({
+        api_cfg: apiCfg,
+        skills,
+        plugins,
+        chats: chats.slice(0, 30),
+        gh_cfg: ghCfg
+      })
+    }).catch(() => {});
+  }, 500);
+};
+
+authForm.addEventListener('submit', async ev => {
+  ev.preventDefault();
+  btnAuthSubmit.disabled = true;
+  authStatus.style.color = 'var(--text-muted)';
+  authStatus.textContent = authMode === 'register' ? 'Criando conta...' : 'Autenticando...';
+  try {
+    const r = await fetch(`auth.php?action=${authMode}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: authName.value.trim(),
+        email: authEmail.value.trim(),
+        password: authPass.value
+      })
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.error || 'Erro de autenticação');
+    authToken = d.token;
+    localStorage.setItem('africa_claw_token', authToken);
+    applySqlUser(d.user, d.state);
+    if (authMode === 'register') syncStateToSql();
+    authModal.classList.remove('open');
+    authPass.value = '';
+  } catch (err) {
+    authStatus.style.color = 'var(--red)';
+    authStatus.textContent = err.message;
+  } finally {
+    btnAuthSubmit.disabled = false;
+  }
+});
+
+btnLogout.onclick = async () => {
+  if (authToken) {
+    fetch('auth.php?action=logout', { method: 'POST', headers: { 'X-Auth-Token': authToken } }).catch(() => {});
+  }
+  authToken = '';
+  currentUser = null;
+  localStorage.removeItem('africa_claw_token');
+  userAvatar.textContent = 'AF';
+  userNameLabel.textContent = 'Entrar';
+  btnLogout.style.display = 'none';
+  chats = [];
+  activeId = null;
+  renderSidebar();
+  renderChat();
+  authModal.classList.add('open');
+};
+
+// Auto-restore session from SQL on load
+(async function initAuth() {
+  if (!authToken) {
+    setTimeout(() => authModal.classList.add('open'), 2300);
+    return;
+  }
+  try {
+    const r = await fetch('auth.php?action=me', { headers: { 'X-Auth-Token': authToken } });
+    const d = await r.json();
+    if (r.ok && d.ok) {
+      applySqlUser(d.user, d.state);
+    } else {
+      localStorage.removeItem('africa_claw_token');
+      authToken = '';
+      setTimeout(() => authModal.classList.add('open'), 2300);
+    }
+  } catch {}
+})();
 
 // Intro splash cross-fade
 const introSplash = document.getElementById('introSplash');
