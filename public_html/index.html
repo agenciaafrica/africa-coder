@@ -382,6 +382,8 @@
       </div>
       <div class="tb-right">
         <span style="font-size:12px;color:var(--text-muted);" id="metrics"></span>
+        <button class="api-btn" id="btnExportChat" title="Baixar toda a conversa (.md)">⬇ Baixar</button>
+        <button class="api-btn" id="btnShareChat" title="Compartilhar conversa">🔗 Compartilhar</button>
         <button class="api-btn" id="btnOpenGh">🐙 GitHub</button>
         <button class="api-btn" id="btnOpenSkills">⚡ Skills & Plugins</button>
         <button class="api-btn" id="btnOpenApi">⚙ API</button>
@@ -940,29 +942,45 @@ function formatInline(s) {
     .replace(/\*([^*]+)\*/g, '<em>$1</em>');
 }
 
-function renderMarkdown(text) {
-  // Split into sections by ## / ### headings (outside code fences)
+function renderMarkdown(text, isStreaming = false) {
   const codeTokens = [];
-  const masked = text.replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+  // During streaming, hide unclosed code blocks and show a clean generating pill until finished
+  let working = text;
+  if (isStreaming) {
+    const fences = (working.match(/```/g) || []).length;
+    if (fences % 2 === 1) {
+      const lastFence = working.lastIndexOf('```');
+      const partialLen = working.length - lastFence;
+      working = working.slice(0, lastFence) + `\n\n@@GEN_CODE_${partialLen}@@`;
+    }
+  }
+
+  const masked = working.replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
     const idx = codeTokens.length;
     const cleanCode = code.replace(/\n$/, '');
     const linesCount = cleanCode ? cleanCode.split('\n').length : 0;
     const safeLang = (lang || 'txt').toLowerCase();
     const b64 = btoa(unescape(encodeURIComponent(cleanCode)));
-    codeTokens.push(
-      `<div class="code-wrap" data-lang="${escapeHtml(safeLang)}" data-mode="raw" data-b64="${b64}">
-        <div class="code-bar">
-          <span>${escapeHtml(safeLang)} · ${linesCount} linhas</span>
-          <div class="code-bar-acts">
-            <button class="copy-btn" type="button" onclick="toggleCodeMode(this)">JSON</button>
-            <button class="copy-btn" type="button" onclick="downloadCode(this)">⬇ Baixar</button>
-            <button class="copy-btn" type="button" onclick="copyCode(this)">Copiar</button>
-            <button class="copy-btn" type="button" onclick="toggleCode(this)">Recolher</button>
+    if (isStreaming) {
+      codeTokens.push(
+        `<div class="callout" style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12.5px;"><span>✓ Código ${escapeHtml(safeLang)} pronto (${linesCount} linhas) — exibindo ao concluir...</span></div>`
+      );
+    } else {
+      codeTokens.push(
+        `<div class="code-wrap" data-lang="${escapeHtml(safeLang)}" data-mode="raw" data-b64="${b64}">
+          <div class="code-bar">
+            <span>${escapeHtml(safeLang)} · ${linesCount} linhas</span>
+            <div class="code-bar-acts">
+              <button class="copy-btn" type="button" onclick="toggleCodeMode(this)">JSON</button>
+              <button class="copy-btn" type="button" onclick="downloadCode(this)">⬇ Baixar</button>
+              <button class="copy-btn" type="button" onclick="copyCode(this)">Copiar</button>
+              <button class="copy-btn" type="button" onclick="toggleCode(this)">Recolher</button>
+            </div>
           </div>
-        </div>
-        <pre><code>${escapeHtml(cleanCode)}</code></pre>
-      </div>`
-    );
+          <pre><code>${escapeHtml(cleanCode)}</code></pre>
+        </div>`
+      );
+    }
     return `@@CODE_${idx}@@`;
   });
 
@@ -977,7 +995,9 @@ function renderMarkdown(text) {
     return renderInlineBlock(sec.trim());
   }).join('');
 
-  return rendered.replace(/@@CODE_(\d+)@@/g, (_, i) => codeTokens[Number(i)] || '');
+  return rendered
+    .replace(/@@CODE_(\d+)@@/g, (_, i) => codeTokens[Number(i)] || '')
+    .replace(/@@GEN_CODE_(\d+)@@/g, (_, n) => `<div class="callout" style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12.5px;"><span>⚙ Gerando código... (${n} chars) — será exibido ao concluir</span></div>`);
 }
 
 window.toggleCode = function(btn) {
@@ -1042,17 +1062,17 @@ window.copyBotMsg = function(btn) {
   setTimeout(() => btn.textContent = 'Copiar', 1200);
 };
 
-function wrapBotCardHtml(rawText, modelName) {
+function wrapBotCardHtml(rawText, modelName, isStreaming = false) {
   const safeRaw = escapeHtml(rawText).replace(/"/g, '&quot;');
   return `<div class="bot-card" data-raw="${safeRaw}">
     <div class="bot-card-head">
-      <div class="bot-card-title"><span class="star">✦</span><span>Africa/Claw</span><span style="font-weight:400;color:var(--text-muted);font-size:11px;">· ${escapeHtml(modelName || modelSelect.value)}</span></div>
+      <div class="bot-card-title"><span class="star">✦</span><span>Africa/Claw</span><span style="font-weight:400;color:var(--text-muted);font-size:11px;">· ${escapeHtml(modelName || modelSelect.value)}${isStreaming ? ' · gerando...' : ''}</span></div>
       <div class="bot-card-actions">
         <button class="card-act-btn" type="button" onclick="copyBotMsg(this)">Copiar</button>
         <button class="card-act-btn" type="button" onclick="toggleBotCard(this)">▾ Recolher</button>
       </div>
     </div>
-    <div class="bot-card-body">${renderMarkdown(rawText)}</div>
+    <div class="bot-card-body">${renderMarkdown(rawText, isStreaming)}</div>
   </div>`;
 }
 
@@ -1267,7 +1287,7 @@ document.getElementById('composerForm').addEventListener('submit', async ev => {
           const delta = j.choices?.[0]?.delta?.content || j.choices?.[0]?.message?.content || '';
           if (delta) {
             full += delta;
-            botBubble.innerHTML = wrapBotCardHtml(full, modelSelect.value);
+            botBubble.innerHTML = wrapBotCardHtml(full, modelSelect.value, true);
             messagesEl.scrollTop = messagesEl.scrollHeight;
           }
         } catch (parseErr) {
@@ -1284,6 +1304,9 @@ document.getElementById('composerForm').addEventListener('submit', async ev => {
     }
     if (!full) full = 'Sem resposta do servidor.';
     cur.messages[cur.messages.length - 1].content = full;
+    cur.messages[cur.messages.length - 1].model = modelSelect.value;
+    botBubble.innerHTML = wrapBotCardHtml(full, modelSelect.value, false);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
     saveChats();
     const sec = ((performance.now() - t0) / 1000).toFixed(1);
     metricsEl.textContent = `${sec}s`;
@@ -1520,6 +1543,58 @@ async function loadGhDir(fullName, path = '') {
 }
 
 ghRepoSelect.onchange = () => { if (ghRepoSelect.value) loadGhDir(ghRepoSelect.value, ''); };
+
+// === EXPORT & SHARE CONVERSATION ===
+document.getElementById('btnExportChat').onclick = () => {
+  const cur = getActive();
+  if (!cur || !cur.messages.length) { alert('Nenhuma conversa ativa para baixar.'); return; }
+  const md = `# ${cur.title}\n\n` + cur.messages.map(m =>
+    `## ${m.role === 'user' ? 'Operador' : 'Africa/Claw'}\n\n${m.content}\n`
+  ).join('\n---\n\n');
+  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const slug = (cur.title || 'conversa').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 32);
+  a.download = `africa-claw-${slug}.md`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+};
+
+document.getElementById('btnShareChat').onclick = async () => {
+  const cur = getActive();
+  if (!cur || !cur.messages.length) { alert('Nenhuma conversa ativa para compartilhar.'); return; }
+  const slim = {
+    title: cur.title,
+    messages: cur.messages.map(m => ({ role: m.role, content: m.content }))
+  };
+  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(slim))));
+  const shareUrl = `${location.origin}${location.pathname}#share=${encoded}`;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: `Africa/Claw — ${cur.title}`, text: cur.title, url: shareUrl });
+      return;
+    } catch {}
+  }
+  await navigator.clipboard.writeText(shareUrl);
+  const b = document.getElementById('btnShareChat');
+  const old = b.textContent;
+  b.textContent = '✓ Link copiado!';
+  setTimeout(() => b.textContent = old, 1800);
+};
+
+// Load shared conversation from #share=... if present
+if (location.hash.startsWith('#share=')) {
+  try {
+    const data = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(7)))));
+    if (data && Array.isArray(data.messages) && data.messages.length) {
+      const sharedChat = { id: 'shared-' + Date.now().toString(36), title: '[Compartilhada] ' + (data.title || 'Conversa'), messages: data.messages };
+      chats.unshift(sharedChat);
+      activeId = sharedChat.id;
+      saveChats();
+      history.replaceState(null, '', location.pathname);
+    }
+  } catch {}
+}
 
 // Intro splash cross-fade
 const introSplash = document.getElementById('introSplash');
