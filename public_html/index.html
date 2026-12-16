@@ -941,9 +941,23 @@ function renderMarkdown(text) {
   const codeTokens = [];
   const masked = text.replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
     const idx = codeTokens.length;
-    const linesCount = code.trim() ? code.trim().split('\n').length : 0;
+    const cleanCode = code.replace(/\n$/, '');
+    const linesCount = cleanCode ? cleanCode.split('\n').length : 0;
+    const safeLang = (lang || 'txt').toLowerCase();
+    const b64 = btoa(unescape(encodeURIComponent(cleanCode)));
     codeTokens.push(
-      `<div class="code-wrap"><div class="code-bar"><span>${escapeHtml(lang || 'code')} · ${linesCount} linhas</span><div class="code-bar-acts"><button class="copy-btn" onclick="toggleCode(this)">Recolher</button><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div></div><pre><code>${escapeHtml(code)}</code></pre></div>`
+      `<div class="code-wrap" data-lang="${escapeHtml(safeLang)}" data-mode="raw" data-b64="${b64}">
+        <div class="code-bar">
+          <span>${escapeHtml(safeLang)} · ${linesCount} linhas</span>
+          <div class="code-bar-acts">
+            <button class="copy-btn" type="button" onclick="toggleCodeMode(this)">JSON</button>
+            <button class="copy-btn" type="button" onclick="downloadCode(this)">⬇ Baixar</button>
+            <button class="copy-btn" type="button" onclick="copyCode(this)">Copiar</button>
+            <button class="copy-btn" type="button" onclick="toggleCode(this)">Recolher</button>
+          </div>
+        </div>
+        <pre><code>${escapeHtml(cleanCode)}</code></pre>
+      </div>`
     );
     return `@@CODE_${idx}@@`;
   });
@@ -966,6 +980,49 @@ window.toggleCode = function(btn) {
   const wrap = btn.closest('.code-wrap');
   wrap.classList.toggle('code-collapsed');
   btn.textContent = wrap.classList.contains('code-collapsed') ? 'Expandir' : 'Recolher';
+};
+
+function decodeCodeB64(wrap) {
+  return decodeURIComponent(escape(atob(wrap.dataset.b64 || '')));
+}
+
+window.toggleCodeMode = function(btn) {
+  const wrap = btn.closest('.code-wrap');
+  const codeEl = wrap.querySelector('code');
+  const raw = decodeCodeB64(wrap);
+  const lang = wrap.dataset.lang || 'txt';
+  if (wrap.dataset.mode === 'raw') {
+    let jsonOut;
+    try {
+      jsonOut = JSON.stringify(JSON.parse(raw), null, 2);
+    } catch {
+      jsonOut = JSON.stringify({ language: lang, lines: raw.split('\n').length, code: raw }, null, 2);
+    }
+    codeEl.textContent = jsonOut;
+    wrap.dataset.mode = 'json';
+    btn.textContent = 'RAW';
+    btn.style.color = 'var(--accent)';
+  } else {
+    codeEl.textContent = raw;
+    wrap.dataset.mode = 'raw';
+    btn.textContent = 'JSON';
+    btn.style.color = '';
+  }
+};
+
+window.downloadCode = function(btn) {
+  const wrap = btn.closest('.code-wrap');
+  const lang = (wrap.dataset.lang || 'txt').toLowerCase();
+  const extMap = { python:'py', py:'py', javascript:'js', js:'js', typescript:'ts', ts:'ts', php:'php', html:'html', css:'css', json:'json', bash:'sh', sh:'sh', shell:'sh', sql:'sql', yaml:'yml', yml:'yml', xml:'xml', markdown:'md', md:'md', c:'c', cpp:'cpp', rust:'rs', go:'go', java:'java' };
+  const isJsonMode = wrap.dataset.mode === 'json';
+  const ext = isJsonMode ? 'json' : (extMap[lang] || 'txt');
+  const content = wrap.querySelector('code').textContent;
+  const blob = new Blob([content], { type: isJsonMode ? 'application/json;charset=utf-8' : 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `africa-coder.${ext}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 };
 
 window.toggleBotCard = function(btn) {
