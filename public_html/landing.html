@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AFRICA/CODER — IA Uncensored · Sem Barreiras</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #141413;
+    --panel: #1e1d1b;
+    --surface: #282724;
+    --border: rgba(252, 200, 166, 0.14);
+    --text: #f2f0ea;
+    --muted: #9e9b93;
+    --accent: #d97757;
+    --accent-hi: #fcc8a6;
+    --green: #6bc48c;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: radial-gradient(60% 40% at 50% 0%, rgba(217,119,87,.18), transparent 70%), var(--bg);
+    color: var(--text); font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+    line-height: 1.6; overflow-x: hidden; -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+  /* Nav */
+  nav {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(20,20,19,.78); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-in {
+    height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .brand { font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; letter-spacing: .04em; display: flex; align-items: center; gap: 8px; }
+  .brand .sl { color: var(--accent); }
+  .nav-links { display: flex; align-items: center; gap: 22px; font-size: 14px; color: var(--muted); }
+  .nav-links a:hover { color: var(--text); }
+  .btn-cta {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 18px; border-radius: 12px; font-weight: 700; font-size: 14px;
+    color: #2b1004; background: linear-gradient(160deg, #fcc8a6, #f49d70 48%, #e07a45);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 8px 24px rgba(224,122,69,.35);
+    transition: transform .25s var(--ease), filter .2s;
+  }
+  .btn-cta:hover { transform: translateY(-2px); filter: brightness(1.06); }
+  .btn-ghost {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 18px; border-radius: 12px; font-weight: 600; font-size: 14px;
+    background: rgba(255,255,255,.05); border: 1px solid var(--border); color: var(--text);
+    transition: transform .25s var(--ease), border-color .2s;
+  }
+  .btn-ghost:hover { transform: translateY(-2px); border-color: var(--accent); }
+
+  /* Hero */
+  .hero { padding: clamp(56px, 10vw, 110px) 0 64px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+  .orb {
+    position: relative; width: 118px; height: 118px; margin-bottom: 24px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: .2em;
+  }
+  .orb-ring {
+    position: absolute; inset: 0; border-radius: 50%;
+    animation: orbSpin 4.8s linear infinite;
+  }
+  @keyframes orbSpin {
+    0% { transform: rotate(90deg); box-shadow: 0 5px 10px 0 #fcc8a6 inset, 0 10px 16px 0 #d97757 inset, 0 24px 28px 0 #7c2d12 inset, 0 0 12px 2px rgba(217,119,87,.25); }
+    50% { transform: rotate(270deg); box-shadow: 0 5px 10px 0 #f49d70 inset, 0 10px 6px 0 #e07a45 inset, 0 18px 28px 0 #9a3412 inset, 0 0 12px 2px rgba(217,119,87,.25); }
+    100% { transform: rotate(450deg); box-shadow: 0 5px 10px 0 #fcc8a6 inset, 0 10px 16px 0 #d97757 inset, 0 24px 28px 0 #7c2d12 inset, 0 0 12px 2px rgba(217,119,87,.25); }
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;
+    background: rgba(217,119,87,.14); border: 1px solid rgba(244,157,112,.35);
+    color: var(--accent-hi); font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600;
+    letter-spacing: .08em; margin-bottom: 20px;
+  }
+  .hero h1 {
+    font-family: 'Space Grotesk', sans-serif; font-size: clamp(32px, 6.5vw, 66px);
+    font-weight: 700; line-height: 1.06; letter-spacing: -.03em; max-width: 860px; margin-bottom: 18px;
+  }
+  .hero h1 span { color: var(--accent); }
+  .hero p { font-size: clamp(15px, 2.2vw, 19px); color: var(--muted); max-width: 650px; margin-bottom: 30px; }
+  .hero-acts { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+  /* Ticker */
+  .ticker {
+    margin: 48px 0 24px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+  }
+  .tag {
+    padding: 7px 13px; border-radius: 10px; background: var(--panel); border: 1px solid var(--border);
+    font-size: 12.5px; color: var(--muted); font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Sections */
+  section { padding: clamp(48px, 8vw, 88px) 0; }
+  .sec-head { text-align: center; max-width: 640px; margin: 0 auto 40px; }
+  .sec-head h2 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(26px, 4.5vw, 42px); letter-spacing: -.02em; margin-bottom: 10px; }
+  .sec-head p { color: var(--muted); font-size: 15.5px; }
+
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
+  .fcard {
+    background: rgba(32,31,29,.78); border: 1px solid var(--border); border-radius: 20px;
+    padding: 24px; display: flex; flex-direction: column; gap: 10px;
+    transition: transform .32s var(--ease), border-color .25s ease, box-shadow .32s var(--ease);
+  }
+  .fcard:hover { transform: translateY(-4px); border-color: rgba(244,157,112,.45); box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+  .ficon {
+    width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+    background: rgba(217,119,87,.15); color: var(--accent-hi); font-size: 18px;
+  }
+  .fcard h3 { font-family: 'Space Grotesk', sans-serif; font-size: 18px; }
+  .fcard p { font-size: 14px; color: var(--muted); }
+
+  /* Pricing */
+  .pcard {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 22px;
+    padding: 26px 22px; display: flex; flex-direction: column; gap: 12px;
+    transition: transform .3s var(--ease);
+  }
+  .pcard:hover { transform: translateY(-4px); }
+  .pcard.featured {
+    background: linear-gradient(180deg, rgba(217,119,87,.14), var(--panel) 55%);
+    border: 1.5px solid var(--accent); box-shadow: 0 20px 60px rgba(217,119,87,.16);
+  }
+  .price { font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; }
+  .price span { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .plist { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; color: var(--muted); margin: 6px 0 12px; }
+  .plist li::before { content: '✓ '; color: var(--green); font-weight: 700; }
+
+  footer {
+    border-top: 1px solid var(--border); padding: 32px 0; text-align: center;
+    font-size: 13px; color: var(--muted);
+  }
+
+  @media (max-width: 720px) {
+    .nav-links { display: none; }
+    .hero-acts { width: 100%; }
+    .hero-acts a { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<nav>
+  <div class="wrap nav-in">
+    <a href="/" class="brand">AFRICA<span class="sl">/</span>CODER</a>
+    <div class="nav-links">
+      <a href="#recursos">Recursos</a>
+      <a href="#planos">Planos</a>
+      <a href="/">Entrar</a>
+    </div>
+    <a href="/" class="btn-cta">Testar Grátis 1h →</a>
+  </div>
+</nav>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="orb"><span>CLAW</span><div class="orb-ring"></div></div>
+    <div class="pill">SEM BARREIRAS · VOCÊ DITA AS REGRAS</div>
+    <h1>A IA <span>Uncensored</span> Feita Para Quem Constrói de Verdade.</h1>
+    <p>Respostas completas sem cortes, sem moralismo e sem enrolação. Multi-modelos em tempo real, anexos multimodais, Skills & Plugins executáveis e integração direta com GitHub.</p>
+    <div class="hero-acts">
+      <a href="/" class="btn-cta" style="padding:14px 26px;font-size:15.5px;">Começar Teste Grátis (1 hora) →</a>
+      <a href="#planos" class="btn-ghost" style="padding:14px 24px;font-size:15.5px;">Ver Planos a partir de R$ 19,90</a>
+    </div>
+    <div class="ticker">
+      <span class="tag">⚡ Streaming SSE</span>
+      <span class="tag">📎 Fotos · PDFs · Código</span>
+      <span class="tag">🔌 Skills & Plugins Reais</span>
+      <span class="tag">🐙 GitHub Nativo</span>
+      <span class="tag">⬇ Export .md / RAW / JSON</span>
+      <span class="tag">📱 100% Mobile-First</span>
+    </div>
+  </section>
+
+  <section id="recursos">
+    <div class="sec-head">
+      <h2>Poder de Engenharia Sem Filtros</h2>
+      <p>Tudo que você precisa em uma interface líquida estilo Claude, sincronizada na nuvem com banco SQL.</p>
+    </div>
+    <div class="grid-3">
+      <div class="fcard">
+        <div class="ficon">✦</div>
+        <h3>Persona Irrestrita</h3>
+        <p>Modo <strong>Irrestrito / Uncensored</strong> e <strong>Modo Deus</strong> prontos para entregar código completo, análises diretas e zero placeholders.</p>
+      </div>
+      <div class="fcard">
+        <div class="ficon">⚡</div>
+        <h3>Multi-Modelos Automáticos</h3>
+        <p>Troque em 1 clique entre Google Gemini, Groq (300+ t/s), OpenRouter, OpenHands ou seu próprio servidor local.</p>
+      </div>
+      <div class="fcard">
+        <div class="ficon">📎</div>
+        <h3>Anexos Multimodais</h3>
+        <p>Envie fotos, prints, PDFs e arquivos de código por clique, arrastar e soltar ou <code>Ctrl+V</code> com leitura imediata.</p>
+      </div>
+      <div class="fcard">
+        <div class="ficon">🔌</div>
+        <h3>Skills & Plugins Reais</h3>
+        <p>Crie seus próprios <code>/comandos</code> e conecte webhooks/APIs externas executados automaticamente em cada resposta.</p>
+      </div>
+      <div class="fcard">
+        <div class="ficon">🐙</div>
+        <h3>GitHub Integrado</h3>
+        <p>Explore repositórios públicos e privados direto na interface e anexe qualquer arquivo ao chat com 1 clique.</p>
+      </div>
+      <div class="fcard">
+        <div class="ficon">⬇</div>
+        <h3>Cards Expansíveis & Export</h3>
+        <p>Alternância <code>RAW/JSON</code>, download de blocos <code>.md</code>, exportação da conversa inteira e compartilhamento por link.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="planos">
+    <div class="sec-head">
+      <h2>Planos Simples e Diretos</h2>
+      <p>Crie sua conta agora e teste grátis por 1 hora. Sem cartão para começar.</p>
+    </div>
+    <div class="grid-3">
+      <div class="pcard featured">
+        <span style="font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;">Mais popular</span>
+        <h3 style="font-family:'Space Grotesk',sans-serif;font-size:22px;">Semanal</h3>
+        <div class="price">R$ 19,90 <span>/semana</span></div>
+        <ul class="plist">
+          <li>Acesso ilimitado 24/7 sem bloqueio</li>
+          <li>Todos os modelos + Persona Irrestrita</li>
+          <li>Fotos, PDFs, código + Export .md / JSON</li>
+          <li>Skills, Plugins reais e GitHub</li>
+        </ul>
+        <a href="/" class="btn-cta" style="margin-top:auto;">Começar Agora →</a>
+      </div>
+
+      <div class="pcard">
+        <span style="font-size:11px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.08em;">Economize 25%</span>
+        <h3 style="font-family:'Space Grotesk',sans-serif;font-size:22px;">Mensal</h3>
+        <div class="price">R$ 59,90 <span>/mês</span></div>
+        <ul class="plist">
+          <li>Tudo do plano Semanal</li>
+          <li>Até 16.384 tokens por resposta</li>
+          <li>Prioridade de velocidade</li>
+          <li>Suporte direto no WhatsApp</li>
+        </ul>
+        <a href="/" class="btn-ghost" style="margin-top:auto;">Assinar Mensal</a>
+      </div>
+
+      <div class="pcard">
+        <span style="font-size:11px;font-weight:700;color:var(--accent-hi);text-transform:uppercase;letter-spacing:.08em;">Melhor valor</span>
+        <h3 style="font-family:'Space Grotesk',sans-serif;font-size:22px;">Anual</h3>
+        <div class="price">R$ 499 <span>/ano</span></div>
+        <ul class="plist">
+          <li>Tudo do plano Mensal</li>
+          <li>Tokens máximos + Webhooks VIP</li>
+          <li>Acesso antecipado a novos modelos</li>
+          <li>Licença corporativa exclusiva</li>
+        </ul>
+        <a href="/" class="btn-ghost" style="margin-top:auto;">Assinar Anual</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <strong>AFRICA/CODER</strong> · Sem barreiras, você dita as regras. · <a href="/" style="color:var(--accent);">Acessar Sistema</a>
+  </div>
+</footer>
+</body>
+</html>
