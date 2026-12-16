@@ -339,6 +339,7 @@
       </div>
       <div class="tb-right">
         <span style="font-size:12px;color:var(--text-muted);" id="metrics"></span>
+        <button class="api-btn" id="btnOpenGh">🐙 GitHub</button>
         <button class="api-btn" id="btnOpenSkills">⚡ Skills & Plugins</button>
         <button class="api-btn" id="btnOpenApi">⚙ API</button>
       </div>
@@ -496,6 +497,34 @@
         </div>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- Modal GitHub Integration -->
+<div class="modal-bg" id="ghModal">
+  <div class="modal" style="width:min(620px,100%);max-height:88dvh;overflow-y:auto;">
+    <div class="modal-head">
+      <h2>🐙 Integração GitHub</h2>
+      <button class="icon-btn" id="btnCloseGh">✕</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div class="field">
+        <label>Usuário / Org</label>
+        <input id="ghOwner" placeholder="agenciaafrica" value="agenciaafrica" />
+      </div>
+      <div class="field">
+        <label>Token PAT (opcional p/ públicos, necessário p/ privados)</label>
+        <input id="ghToken" type="password" placeholder="ghp_... / github_pat_..." />
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn-primary" id="btnGhLoadRepos" type="button" style="padding:7px 14px;font-size:12.5px;">↻ Carregar repositórios</button>
+      <select id="ghRepoSelect" style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;">
+        <option value="">Selecione um repositório...</option>
+      </select>
+    </div>
+    <div id="ghStatus" style="font-size:12px;color:var(--text-muted);min-height:16px;"></div>
+    <div id="ghFilesList" style="display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;"></div>
   </div>
 </div>
 
@@ -1197,6 +1226,107 @@ function buildEffectiveSystemPrompt(userText) {
 }
 
 saveExt();
+
+// === GITHUB INTEGRATION ===
+const ghModal = document.getElementById('ghModal');
+const ghOwner = document.getElementById('ghOwner');
+const ghToken = document.getElementById('ghToken');
+const ghRepoSelect = document.getElementById('ghRepoSelect');
+const ghStatus = document.getElementById('ghStatus');
+const ghFilesList = document.getElementById('ghFilesList');
+
+let ghCfg = JSON.parse(localStorage.getItem('africa_claw_gh') || '{"owner":"agenciaafrica","token":""}');
+ghOwner.value = ghCfg.owner || 'agenciaafrica';
+ghToken.value = ghCfg.token || '';
+
+function ghHeaders() {
+  const h = { 'Accept': 'application/vnd.github+json' };
+  const t = ghToken.value.trim();
+  if (t) h['Authorization'] = 'Bearer ' + t;
+  return h;
+}
+
+document.getElementById('btnOpenGh').onclick = () => ghModal.classList.add('open');
+document.getElementById('btnCloseGh').onclick = () => ghModal.classList.remove('open');
+ghModal.onclick = ev => { if (ev.target === ghModal) ghModal.classList.remove('open'); };
+
+document.getElementById('btnGhLoadRepos').onclick = async () => {
+  ghCfg = { owner: ghOwner.value.trim() || 'agenciaafrica', token: ghToken.value.trim() };
+  localStorage.setItem('africa_claw_gh', JSON.stringify(ghCfg));
+  ghStatus.textContent = 'Carregando repositórios...';
+  try {
+    const url = ghCfg.token
+      ? 'https://api.github.com/user/repos?per_page=50&sort=updated'
+      : `https://api.github.com/users/${encodeURIComponent(ghCfg.owner)}/repos?per_page=50&sort=updated`;
+    const r = await fetch(url, { headers: ghHeaders() });
+    const d = await r.json();
+    if (!Array.isArray(d)) throw new Error(d.message || 'Erro ao listar repositórios');
+    ghRepoSelect.innerHTML = '<option value="">Selecione um repositório...</option>';
+    d.forEach(repo => {
+      const opt = document.createElement('option');
+      opt.value = repo.full_name;
+      opt.textContent = repo.full_name + (repo.private ? ' 🔒' : '');
+      ghRepoSelect.appendChild(opt);
+    });
+    ghStatus.style.color = 'var(--green)';
+    ghStatus.textContent = `✓ ${d.length} repositório(s) carregado(s).`;
+  } catch (err) {
+    ghStatus.style.color = 'var(--red)';
+    ghStatus.textContent = 'Erro: ' + err.message;
+  }
+};
+
+async function loadGhDir(fullName, path = '') {
+  ghStatus.style.color = 'var(--text-muted)';
+  ghStatus.textContent = `Lendo ${fullName}/${path}...`;
+  ghFilesList.innerHTML = '';
+  try {
+    const r = await fetch(`https://api.github.com/repos/${fullName}/contents/${path}`, { headers: ghHeaders() });
+    const d = await r.json();
+    if (!Array.isArray(d)) throw new Error(d.message || 'Erro ao ler pasta');
+    if (path) {
+      const up = path.split('/').slice(0, -1).join('/');
+      const back = document.createElement('button');
+      back.className = 'btn-ghost';
+      back.style.cssText = 'text-align:left;padding:6px 10px;font-size:12.5px;';
+      back.textContent = '⬅ .. (voltar)';
+      back.onclick = () => loadGhDir(fullName, up);
+      ghFilesList.appendChild(back);
+    }
+    d.sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'dir' ? -1 : 1));
+    d.forEach(item => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);font-size:13px;';
+      row.innerHTML = `<span>${item.type === 'dir' ? '📁' : '📄'} ${escapeHtml(item.name)}</span>`;
+      const btn = document.createElement('button');
+      btn.className = item.type === 'dir' ? 'btn-ghost' : 'btn-primary';
+      btn.style.cssText = 'padding:4px 10px;font-size:11.5px;';
+      btn.textContent = item.type === 'dir' ? 'Abrir' : '+ Anexar ao chat';
+      btn.onclick = async () => {
+        if (item.type === 'dir') return loadGhDir(fullName, item.path);
+        btn.disabled = true; btn.textContent = 'Lendo...';
+        try {
+          const fr = await fetch(item.url, { headers: ghHeaders() });
+          const fd = await fr.json();
+          const content = atob((fd.content || '').replace(/\n/g, ''));
+          pendingFiles.push({ name: `${fullName}/${item.path}`, type: 'text/plain', size: content.length, kind: 'text', text: content.slice(0, 80000) });
+          renderAttachPreview();
+          ghModal.classList.remove('open');
+          inp.focus();
+        } catch (e) { alert('Erro ao ler arquivo: ' + e.message); }
+        finally { btn.disabled = false; btn.textContent = '+ Anexar ao chat'; }
+      };
+      row.appendChild(btn);
+      ghFilesList.appendChild(row);
+    });
+    ghStatus.textContent = `${fullName}/${path || ''}`;
+  } catch (err) {
+    ghStatus.style.color = 'var(--red)';
+    ghStatus.textContent = 'Erro: ' + err.message;
+  }
+}
+
+ghRepoSelect.onchange = () => { if (ghRepoSelect.value) loadGhDir(ghRepoSelect.value, ''); };
 
 // Intro splash cross-fade
 const introSplash = document.getElementById('introSplash');
