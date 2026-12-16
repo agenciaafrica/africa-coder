@@ -472,6 +472,7 @@
         <option value="local">Local (Túnel Africa/Claw)</option>
         <option value="groq">Groq (Grátis · Ultra-rápido)</option>
         <option value="gemini">Google Gemini (Grátis · OpenAI compat)</option>
+        <option value="openhands">OpenHands (LLM Proxy · Chave integrada)</option>
         <option value="openrouter">OpenRouter</option>
         <option value="openai">OpenAI</option>
         <option value="notrack">NoTrack.ai (Uncensored)</option>
@@ -631,6 +632,7 @@ const PRESET_URLS = {
   local: '',
   groq: 'https://api.groq.com/openai/v1',
   gemini: 'https://generativelanguage.googleapis.com/v1beta/openai',
+  openhands: 'https://llm-proxy.app.all-hands.dev/v1',
   openrouter: 'https://openrouter.ai/api/v1',
   openai: 'https://api.openai.com/v1',
   notrack: 'https://api.notrack.ai/v1',
@@ -781,6 +783,17 @@ const FREE_PROVIDER_DEFAULTS = {
     models: [
       { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Free)' },
       { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash-Lite (Free)' }
+    ],
+    autoConnect: true
+  },
+  openhands: {
+    url: 'https://llm-proxy.app.all-hands.dev/v1',
+    helpText: 'Chave OpenHands já integrada no servidor ✓',
+    helpUrl: 'https://app.all-hands.dev',
+    models: [
+      { id: 'openhands/claude-sonnet-4-5', label: 'OpenHands · Claude Sonnet 4.5' },
+      { id: 'openhands/gpt-5', label: 'OpenHands · GPT-5' },
+      { id: 'openhands/gemini-2.5-pro', label: 'OpenHands · Gemini 2.5 Pro' }
     ],
     autoConnect: true
   },
