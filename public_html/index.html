@@ -383,6 +383,7 @@
       </div>
       <div class="tb-right">
         <span style="font-size:12px;color:var(--text-muted);" id="metrics"></span>
+        <a class="api-btn" id="btnAdminLink" href="admin.html" style="display:none;text-decoration:none;border-color:var(--accent);color:var(--accent);">🛡 Admin</a>
         <button class="api-btn" id="btnExportChat" title="Baixar toda a conversa (.md)">⬇ Baixar</button>
         <button class="api-btn" id="btnShareChat" title="Compartilhar conversa">🔗 Compartilhar</button>
         <button class="api-btn" id="btnOpenGh">🐙 GitHub</button>
@@ -1778,6 +1779,9 @@ document.getElementById('btnCloseAuth').onclick = () => authModal.classList.remo
 
 function applySqlUser(user, state) {
   currentUser = user;
+  const isAdmin = (user.email || '').toLowerCase() === 'agenciaafricaweb@gmail.com' || user.role === 'admin';
+  const admBtn = document.getElementById('btnAdminLink');
+  if (admBtn) admBtn.style.display = isAdmin ? 'inline-block' : 'none';
   const initials = (user.name || 'AF').split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase();
   userAvatar.textContent = initials;
   userNameLabel.textContent = user.name;
