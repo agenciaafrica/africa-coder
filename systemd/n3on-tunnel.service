@@ -1,0 +1,12 @@
+[Unit]
+Description=Cloudflare Quick Tunnel for local N3ON llama-server (8080)
+After=network-online.target llama-server.service
+
+[Service]
+Type=simple
+ExecStart=/home/africa/.local/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8080
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

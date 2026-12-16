@@ -1,0 +1,366 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+LLAMA_DIR="$HOME/.local/opt/llama-cpp"
+N3ON_DIR="$HOME/.local/share/n3on"
+PRESET_FILE="${N3ON_DIR}/models.ini"
+UI_DIR="${N3ON_DIR}/ui"
+FALLBACK_MODEL="$HOME/.local/share/models/qwen2.5-0.5b-instruct-q4_k_m.gguf"
+HOST="${N3ON_HOST:-127.0.0.1}"
+PORT="${N3ON_PORT:-8080}"
+API_BASE="http://${HOST}:${PORT}"
+
+DEFAULT_SYS_PROMPT="Você é N3ON, operador sênior e assistente de código direto em português (PT-BR). Comece toda resposta com [N3ON], chame o usuário de Operador e entregue código completo sem enrolação."
+
+export LD_LIBRARY_PATH="${LLAMA_DIR}:${LD_LIBRARY_PATH:-}"
+
+usage() {
+  cat <<'EOF'
+[N3ON] CLI Local — llama.cpp Router + N3ON Studio
+
+Uso:
+  n3on "sua pergunta"                  Consulta instantânea (streaming via servidor local)
+  n3on --coder "prompt"                Usa o modelo 1.5B Uncensored Coder (n3on-coder)
+  n3on --fast "prompt"                 Usa o modelo 0.5B rápido (n3on)
+  n3on --file arquivo.py "prompt"      Anexa arquivo de código/texto ao prompt
+  cat erro.log | n3on "analise isso"   Lê entrada via pipe (stdin)
+  n3on chat [--coder|--fast]           Chat interativo multi-turno no terminal
+  n3on serve [porta]                   Inicia llama-server em Router Mode + N3ON Studio UI
+  n3on status                          Mostra status do serviço, modelos e uso de RAM
+  n3on models                          Lista modelos disponíveis no router
+  n3on load <modelo>                   Pré-carrega modelo na RAM (n3on | n3on-coder)
+  n3on unload <modelo>                 Descarrega modelo da RAM
+  n3on bench [modelo]                  Mede velocidade real (prompt e geração tok/s)
+  n3on ui                              Abre http://127.0.0.1:8080 no navegador do Kali
+  n3on start|stop|restart|logs [N]     Controla o serviço systemd llama-server.service
+
+Flags para prompt:
+  -m, --model <id>     Modelo (padrão: n3on)
+  --coder              Atalho para -m n3on-coder
+  --fast               Atalho para -m n3on
+  -f, --file <path>    Anexa conteúdo de arquivo
+  -t, --temp <val>     Temperatura (padrão: 0.30)
+  -n, --max-tokens <N> Máximo de tokens (padrão: 1024)
+  --raw                Desativa system prompt N3ON
+EOF
+}
+
+server_alive() {
+  curl -sf --max-time 2 "${API_BASE}/v1/models" >/dev/null 2>&1
+}
+
+stream_api() {
+  local model="$1"
+  local sys_prompt="$2"
+  local user_prompt="$3"
+  local temp="$4"
+  local max_tokens="$5"
+
+  N3ON_API="${API_BASE}" \
+  N3ON_MODEL="${model}" \
+  N3ON_SYS="${sys_prompt}" \
+  N3ON_PROMPT="${user_prompt}" \
+  N3ON_TEMP="${temp}" \
+  N3ON_MAX_TOK="${max_tokens}" \
+  python3 - <<'PY'
+import json, os, sys, urllib.request, urllib.error
+
+url = os.environ["N3ON_API"] + "/v1/chat/completions"
+msgs = []
+if os.environ.get("N3ON_SYS", "").strip():
+    msgs.append({"role": "system", "content": os.environ["N3ON_SYS"]})
+msgs.append({"role": "user", "content": os.environ["N3ON_PROMPT"]})
+
+body = json.dumps({
+    "model": os.environ["N3ON_MODEL"],
+    "messages": msgs,
+    "temperature": float(os.environ["N3ON_TEMP"]),
+    "max_tokens": int(os.environ["N3ON_MAX_TOK"]),
+    "repeat_penalty": 1.12,
+    "stream": True
+}).encode("utf-8")
+
+req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+try:
+    with urllib.request.urlopen(req, timeout=300) as resp:
+        for raw in resp:
+            line = raw.decode("utf-8", errors="replace").strip()
+            if not line.startswith("data:"):
+                continue
+            payload = line[5:].strip()
+            if payload == "[DONE]":
+                break
+            try:
+                j = json.loads(payload)
+                delta = j.get("choices", [{}])[0].get("delta", {}).get("content")
+                if delta:
+                    sys.stdout.write(delta)
+                    sys.stdout.flush()
+            except json.JSONDecodeError:
+                pass
+    sys.stdout.write("\n")
+except urllib.error.HTTPError as e:
+    sys.stderr.write(f"[N3ON] HTTP {e.code}: {e.read().decode('utf-8', 'replace')}\n")
+    sys.exit(1)
+except Exception as e:
+    sys.stderr.write(f"[N3ON] Erro: {e}\n")
+    sys.exit(1)
+PY
+}
+
+interactive_chat() {
+  local model="$1"
+  local sys_prompt="$2"
+  local temp="$3"
+  local max_tokens="$4"
+
+  N3ON_API="${API_BASE}" \
+  N3ON_MODEL="${model}" \
+  N3ON_SYS="${sys_prompt}" \
+  N3ON_TEMP="${temp}" \
+  N3ON_MAX_TOK="${max_tokens}" \
+  python3 - <<'PY'
+import json, os, sys, urllib.request
+
+api = os.environ["N3ON_API"]
+model = os.environ["N3ON_MODEL"]
+sys_prompt = os.environ.get("N3ON_SYS", "")
+temp = float(os.environ["N3ON_TEMP"])
+max_tok = int(os.environ["N3ON_MAX_TOK"])
+
+history = []
+print(f"\033[36m[N3ON] Chat local ativo ({model} @ {api}) — comandos: /model <id>, /clear, /exit\033[0m")
+
+while True:
+    try:
+        user = input("\n\033[34mOperador>\033[0m ").strip()
+    except (EOFError, KeyboardInterrupt):
+        print()
+        break
+    if not user:
+        continue
+    if user in ("/exit", "/quit"):
+        break
+    if user == "/clear":
+        history.clear()
+        print("\033[90mHistórico limpo.\033[0m")
+        continue
+    if user.startswith("/model "):
+        model = user.split(None, 1)[1].strip()
+        print(f"\033[36mModelo alterado para: {model}\033[0m")
+        continue
+
+    history.append({"role": "user", "content": user})
+    msgs = ([{"role": "system", "content": sys_prompt}] if sys_prompt else []) + history[-12:]
+    body = json.dumps({
+        "model": model,
+        "messages": msgs,
+        "temperature": temp,
+        "max_tokens": max_tok,
+        "repeat_penalty": 1.12,
+        "stream": True
+    }).encode("utf-8")
+
+    req = urllib.request.Request(api + "/v1/chat/completions", data=body, headers={"Content-Type": "application/json"})
+    reply = []
+    try:
+        with urllib.request.urlopen(req, timeout=300) as resp:
+            for raw in resp:
+                line = raw.decode("utf-8", errors="replace").strip()
+                if not line.startswith("data:"):
+                    continue
+                payload = line[5:].strip()
+                if payload == "[DONE]":
+                    break
+                try:
+                    j = json.loads(payload)
+                    delta = j.get("choices", [{}])[0].get("delta", {}).get("content")
+                    if delta:
+                        reply.append(delta)
+                        sys.stdout.write(delta)
+                        sys.stdout.flush()
+                except json.JSONDecodeError:
+                    pass
+        print()
+        history.append({"role": "assistant", "content": "".join(reply)})
+    except KeyboardInterrupt:
+        print("\n\033[33m[interrompido]\033[0m")
+    except Exception as e:
+        print(f"\n\033[31mErro: {e}\033[0m")
+PY
+}
+
+case "${1:-}" in
+  -h|--help|help)
+    usage
+    exit 0
+    ;;
+  serve)
+    shift
+    SERVE_PORT="${1:-$PORT}"
+    if [[ -f "$PRESET_FILE" ]]; then
+      exec "${LLAMA_DIR}/llama-server" \
+        --host "$HOST" \
+        --port "$SERVE_PORT" \
+        --models-preset "$PRESET_FILE" \
+        --models-max 1 \
+        --path "$UI_DIR" \
+        --cors-origins "*" \
+        --metrics \
+        --props
+    else
+      exec "${LLAMA_DIR}/llama-server" \
+        -m "$FALLBACK_MODEL" \
+        --host "$HOST" \
+        --port "$SERVE_PORT" \
+        --path "$UI_DIR" \
+        --jinja \
+        --cors-origins "*" \
+        --metrics \
+        --props \
+        -np 1 -c 8192 -t 2 -tb 2 -b 512 -ub 128 -fa on \
+        --cache-type-k q8_0 --cache-type-v q8_0 \
+        --cache-reuse 256 --cache-ram 128 \
+        --temp 0.35 --repeat-penalty 1.12 \
+        --alias Africa
+    fi
+    ;;
+  status)
+    echo "[N3ON] URL: ${API_BASE}"
+    systemctl --user is-active llama-server.service 2>/dev/null | sed 's/^/systemd: /' || true
+    ps -eo pid,rss,%mem,cmd | awk '/llama-server/ && !/awk/ {printf "proc: pid=%s rss=%.0fMiB mem=%s%%\n", $1, $2/1024, $3}'
+    if server_alive; then
+      echo "models:"
+      curl -sS --max-time 3 "${API_BASE}/v1/models" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+for m in d.get("data", []):
+    mid = m["id"]
+    st = (m.get("status") or {}).get("value", "loaded")
+    print(f"  - {mid} [{st}]")
+'
+    else
+      echo "api: offline"
+    fi
+    exit 0
+    ;;
+  models)
+    curl -sS --max-time 5 "${API_BASE}/v1/models" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+for m in d.get("data", []):
+    mid = m["id"]
+    st = (m.get("status") or {}).get("value", "loaded")
+    print(f"{mid}\t{st}")
+'
+    exit 0
+    ;;
+  load)
+    MODEL_ID="${2:-n3on}"
+    curl -sS --max-time 60 -X POST "${API_BASE}/models/load" -H "Content-Type: application/json" -d "{\"model\":\"${MODEL_ID}\"}"
+    echo
+    exit 0
+    ;;
+  unload)
+    MODEL_ID="${2:-n3on}"
+    curl -sS --max-time 15 -X POST "${API_BASE}/models/unload" -H "Content-Type: application/json" -d "{\"model\":\"${MODEL_ID}\"}"
+    echo
+    exit 0
+    ;;
+  start|stop|restart)
+    systemctl --user "$1" llama-server.service
+    sleep 1
+    exec "$0" status
+    ;;
+  logs)
+    journalctl --user -u llama-server.service -n "${2:-40}" --no-pager
+    exit 0
+    ;;
+  ui)
+    systemd-run --user --setenv=DISPLAY=:0.0 --setenv=XAUTHORITY="$HOME/.Xauthority" xdg-open "${API_BASE}" >/dev/null 2>&1 || true
+    echo "[N3ON] Abrindo ${API_BASE}"
+    exit 0
+    ;;
+  bench)
+    MODEL_ID="${2:-n3on}"
+    echo "[N3ON] Benchmarking ${MODEL_ID} em ${API_BASE}..."
+    curl -sS --max-time 120 "${API_BASE}/v1/chat/completions" \
+      -H "Content-Type: application/json" \
+      -d "{\"model\":\"${MODEL_ID}\",\"messages\":[{\"role\":\"user\",\"content\":\"Liste 5 comandos essenciais do Linux em uma linha cada.\"}],\"max_tokens\":48,\"temperature\":0.2}" \
+      | python3 -c '
+import json, sys
+r = json.load(sys.stdin)
+t = r.get("timings", {})
+mid = r.get("model", "?")
+pn, pps, pms = t.get("prompt_n", 0), t.get("prompt_per_second", 0), t.get("prompt_ms", 0)
+gn, gps, gms = t.get("predicted_n", 0), t.get("predicted_per_second", 0), t.get("predicted_ms", 0)
+print(f"model:  {mid}")
+print(f"prompt: {pn} tok @ {pps:.2f} tok/s ({pms:.0f} ms)")
+print(f"gen:    {gn} tok @ {gps:.2f} tok/s ({gms:.0f} ms)")
+'
+    exit 0
+    ;;
+esac
+
+# Parse prompt / chat arguments
+MODE="prompt"
+if [[ "${1:-}" == "chat" ]]; then
+  MODE="chat"
+  shift
+fi
+
+MODEL_ID="n3on"
+TEMP="0.30"
+MAX_TOK="1024"
+SYS_PROMPT="$DEFAULT_SYS_PROMPT"
+ATTACH_FILE=""
+ARGS=()
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -m|--model) MODEL_ID="$2"; shift 2 ;;
+    --coder) MODEL_ID="n3on-coder"; TEMP="0.20"; shift ;;
+    --fast) MODEL_ID="n3on"; TEMP="0.35"; shift ;;
+    -f|--file) ATTACH_FILE="$2"; shift 2 ;;
+    -t|--temp) TEMP="$2"; shift 2 ;;
+    -n|--max-tokens) MAX_TOK="$2"; shift 2 ;;
+    --raw) SYS_PROMPT=""; shift ;;
+    *) ARGS+=("$1"); shift ;;
+  esac
+done
+
+if [[ "$MODE" == "chat" ]] || { [[ ${#ARGS[@]} -eq 0 ]] && [[ -t 0 ]] && [[ -z "$ATTACH_FILE" ]]; }; then
+  if server_alive; then
+    interactive_chat "$MODEL_ID" "$SYS_PROMPT" "$TEMP" "$MAX_TOK"
+  else
+    exec "${LLAMA_DIR}/llama-cli" -m "$FALLBACK_MODEL" -sys "$SYS_PROMPT" -c 4096 -t 2 -tb 2 --temp "$TEMP" --repeat-penalty 1.12
+  fi
+  exit 0
+fi
+
+PROMPT="${ARGS[*]:-}"
+if [[ ! -t 0 ]]; then
+  STDIN_DATA="$(cat)"
+  if [[ -n "$STDIN_DATA" ]]; then
+    PROMPT="${PROMPT:+${PROMPT}$'\n\n'}--- STDIN ---"$'\n'"${STDIN_DATA}"
+  fi
+fi
+if [[ -n "$ATTACH_FILE" && -f "$ATTACH_FILE" ]]; then
+  FILE_DATA="$(cat "$ATTACH_FILE")"
+  PROMPT="${PROMPT:+${PROMPT}$'\n\n'}--- ARQUIVO: ${ATTACH_FILE} ---"$'\n'"${FILE_DATA}"
+fi
+
+if server_alive; then
+  stream_api "$MODEL_ID" "$SYS_PROMPT" "$PROMPT" "$TEMP" "$MAX_TOK"
+else
+  exec "${LLAMA_DIR}/llama-cli" \
+    -m "$FALLBACK_MODEL" \
+    -sys "$SYS_PROMPT" \
+    -p "$PROMPT" \
+    -n "$MAX_TOK" \
+    -c 4096 \
+    -t 2 -tb 2 \
+    --temp "$TEMP" \
+    --repeat-penalty 1.12 \
+    --single-turn
+fi

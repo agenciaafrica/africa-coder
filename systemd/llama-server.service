@@ -1,0 +1,16 @@
+[Unit]
+Description=N3ON Local AI Router (llama.cpp: n3on 0.5B 8K + n3on-coder 1.5B Uncensored 4K + Studio UI)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/home/africa/.local/bin/n3on serve 8080
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+Nice=5
+MemoryHigh=1600M
+MemoryMax=2200M
+
+[Install]
+WantedBy=default.target
