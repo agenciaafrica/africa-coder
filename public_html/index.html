@@ -440,6 +440,59 @@
     40% { opacity: .7; transform: translateY(0); }
   }
 
+  /* Premium Liquid-Glass Auth Modal */
+  #authModal {
+    background: radial-gradient(circle at 50% 35%, rgba(217,119,87,.16), rgba(10,10,9,.86) 65%);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  }
+  .auth-card {
+    width: min(440px, 100%); background: rgba(31, 30, 29, 0.88);
+    border: 1px solid rgba(252, 200, 166, 0.18); border-radius: 24px;
+    padding: 26px 24px 22px; display: flex; flex-direction: column; gap: 16px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 28px 80px rgba(0,0,0,.65);
+  }
+  .auth-brand { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
+  .auth-logo-badge {
+    width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center;
+    background: linear-gradient(160deg, rgba(252,200,166,.22), rgba(217,119,87,.08));
+    border: 1px solid rgba(244,157,112,.35); color: var(--accent); font-size: 20px;
+    box-shadow: 0 8px 24px rgba(217,119,87,.22);
+  }
+  .auth-brand h2 { font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+  .auth-brand p { font-size: 12.5px; color: var(--text-muted); line-height: 1.45; max-width: 320px; }
+  .auth-tabs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px;
+    background: rgba(16,16,15,.7); border: 1px solid var(--border); border-radius: 12px;
+  }
+  .auth-tab {
+    padding: 8px; border-radius: 9px; border: 0; background: transparent; color: var(--text-muted);
+    font-size: 13px; font-weight: 600; cursor: pointer; transition: all .22s var(--wf-ease);
+  }
+  .auth-tab.active {
+    background: var(--surface-hover); color: var(--text);
+    box-shadow: 0 2px 10px rgba(0,0,0,.3);
+  }
+  .pass-wrap { position: relative; display: flex; align-items: center; }
+  .pass-wrap input { padding-right: 40px; }
+  .pass-eye {
+    position: absolute; right: 8px; border: 0; background: transparent; color: var(--text-muted);
+    cursor: pointer; font-size: 15px; padding: 4px 6px; border-radius: 6px;
+  }
+  .pass-eye:hover { color: var(--text); }
+  .auth-submit {
+    width: 100%; padding: 12px; border-radius: 12px; border: 0; font-weight: 700; font-size: 14.5px;
+    color: #2b1004; background: linear-gradient(160deg, #fcc8a6, #f49d70 48%, #e07a45);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 8px 24px rgba(224,122,69,.35);
+    cursor: pointer; transition: transform .2s var(--wf-ease), filter .2s;
+  }
+  .auth-submit:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  .auth-submit:active { transform: scale(.98); }
+  .auth-skip {
+    text-align: center; font-size: 12px; color: var(--text-muted); background: transparent;
+    border: 0; cursor: pointer; padding: 4px;
+  }
+  .auth-skip:hover { color: var(--text); text-decoration: underline; }
+
   .backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 40; }
 
   /* === WEBFLOW MOTION + 100% MOBILE-FIRST RESPONSIVE === */
@@ -613,19 +666,20 @@
 
 <!-- Modal Login / Cadastro (SQL) -->
 <div class="modal-bg" id="authModal" style="z-index:120;">
-  <div class="modal" style="width:min(420px,100%);">
-    <div class="modal-head">
+  <div class="modal auth-card">
+    <div class="auth-brand">
+      <div class="auth-logo-badge">✦</div>
       <h2 id="authTitle">Entrar no Africa/Claw</h2>
-      <button class="icon-btn" id="btnCloseAuth" title="Fechar">✕</button>
+      <p id="authSubtitle">Suas configurações, modelos, skills, plugins e conversas sincronizados no banco SQL.</p>
     </div>
-    <div style="display:flex;gap:8px;border-bottom:1px solid var(--border);padding-bottom:10px;">
-      <button class="btn-primary" id="tabLogin" type="button" style="flex:1;padding:7px;">Entrar</button>
-      <button class="btn-ghost" id="tabRegister" type="button" style="flex:1;padding:7px;">Criar conta</button>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tabLogin" type="button">Entrar</button>
+      <button class="auth-tab" id="tabRegister" type="button">Criar conta</button>
     </div>
     <form id="authForm" style="display:flex;flex-direction:column;gap:12px;">
       <div class="field" id="authNameField" style="display:none;">
-        <label>Nome</label>
-        <input id="authName" type="text" placeholder="Seu nome" />
+        <label>Nome completo</label>
+        <input id="authName" type="text" placeholder="Como devemos te chamar?" />
       </div>
       <div class="field">
         <label>E-mail</label>
@@ -633,11 +687,15 @@
       </div>
       <div class="field">
         <label>Senha (mín. 6 caracteres)</label>
-        <input id="authPass" type="password" required minlength="6" placeholder="••••••••" />
+        <div class="pass-wrap">
+          <input id="authPass" type="password" required minlength="6" placeholder="••••••••" />
+          <button class="pass-eye" type="button" id="btnTogglePass" title="Mostrar/ocultar senha">👁</button>
+        </div>
       </div>
       <div id="authStatus" class="modal-status"></div>
-      <button class="btn-primary" id="btnAuthSubmit" type="submit" style="width:100%;padding:10px;">Entrar</button>
+      <button class="auth-submit" id="btnAuthSubmit" type="submit">Entrar agora →</button>
     </form>
+    <button class="auth-skip" id="btnCloseAuth" type="button">Continuar sem conta</button>
   </div>
 </div>
 
@@ -1958,12 +2016,18 @@ function setAuthMode(mode) {
   const isReg = mode === 'register';
   authNameField.style.display = isReg ? 'flex' : 'none';
   authName.required = isReg;
-  document.getElementById('authTitle').textContent = isReg ? 'Criar conta no Africa/Claw' : 'Entrar no Africa/Claw';
-  btnAuthSubmit.textContent = isReg ? 'Criar conta e entrar' : 'Entrar';
-  document.getElementById('tabLogin').className = isReg ? 'btn-ghost' : 'btn-primary';
-  document.getElementById('tabRegister').className = isReg ? 'btn-primary' : 'btn-ghost';
+  document.getElementById('authTitle').textContent = isReg ? 'Criar conta Africa/Claw' : 'Entrar no Africa/Claw';
+  document.getElementById('authSubtitle').textContent = isReg
+    ? 'Crie sua conta para salvar suas APIs, skills, plugins e histórico na nuvem.'
+    : 'Suas configurações, modelos, skills, plugins e conversas sincronizados no banco SQL.';
+  btnAuthSubmit.textContent = isReg ? 'Criar conta e entrar →' : 'Entrar agora →';
+  document.getElementById('tabLogin').className = isReg ? 'auth-tab' : 'auth-tab active';
+  document.getElementById('tabRegister').className = isReg ? 'auth-tab active' : 'auth-tab';
   authStatus.textContent = '';
 }
+document.getElementById('btnTogglePass').onclick = () => {
+  authPass.type = authPass.type === 'password' ? 'text' : 'password';
+};
 document.getElementById('tabLogin').onclick = () => setAuthMode('login');
 document.getElementById('tabRegister').onclick = () => setAuthMode('register');
 document.getElementById('btnOpenAuth').onclick = () => { if (!currentUser) authModal.classList.add('open'); else openApiModal(); };
