@@ -696,7 +696,11 @@ async function detectModels(showStatus = false) {
     if (!Array.isArray(raw) || raw.length === 0) {
       throw new Error(d.error?.message || 'Nenhum modelo retornado pela API.');
     }
-    const ids = raw.map(x => x.id || x.name).filter(Boolean).sort();
+    const ids = raw.map(x => x.id || x.name).filter(Boolean).sort((a, b) => {
+      const af = a.includes(':free') ? 0 : 1;
+      const bf = b.includes(':free') ? 0 : 1;
+      return af !== bf ? af - bf : a.localeCompare(b);
+    });
     apiCfg.models = ids.map(id => ({ id, label: id === 'n3on' ? 'Africa (Local)' : id }));
     populateModels(apiCfg.models);
     healthDot.className = 'dot ok';
@@ -1243,10 +1247,13 @@ document.getElementById('composerForm').addEventListener('submit', async ev => {
     const reader = resp.body.getReader();
     const dec = new TextDecoder();
     let buf = '';
+    let rawAccum = '';
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
-      buf += dec.decode(value, { stream: true });
+      const chunk = dec.decode(value, { stream: true });
+      rawAccum += chunk;
+      buf += chunk;
       const lines = buf.split('\n');
       buf = lines.pop() || '';
       for (const line of lines) {
@@ -1256,14 +1263,24 @@ document.getElementById('composerForm').addEventListener('submit', async ev => {
         if (payload === '[DONE]') continue;
         try {
           const j = JSON.parse(payload);
+          if (j.error) throw new Error(j.error.message || JSON.stringify(j.error));
           const delta = j.choices?.[0]?.delta?.content || j.choices?.[0]?.message?.content || '';
           if (delta) {
             full += delta;
             botBubble.innerHTML = wrapBotCardHtml(full, modelSelect.value);
             messagesEl.scrollTop = messagesEl.scrollHeight;
           }
-        } catch {}
+        } catch (parseErr) {
+          if (parseErr.message && !parseErr.message.includes('JSON')) throw parseErr;
+        }
       }
+    }
+    if (!full && rawAccum.trim().startsWith('{')) {
+      try {
+        const j = JSON.parse(rawAccum.trim());
+        if (j.error) throw new Error(j.error.message || JSON.stringify(j.error));
+        full = j.choices?.[0]?.message?.content || '';
+      } catch (e) { if (e.message) throw e; }
     }
     if (!full) full = 'Sem resposta do servidor.';
     cur.messages[cur.messages.length - 1].content = full;
