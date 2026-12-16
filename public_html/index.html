@@ -1646,11 +1646,18 @@ document.getElementById('composerForm').addEventListener('submit', async ev => {
       { role: 'system', content: ext.systemPrompt },
       ...cur.messages.slice(0, -1).map(m => ({ role: m.role, content: buildApiMessageContent(m) }))
     ];
+    const hasMedia = attached.some(a => a.kind === 'image' || a.kind === 'pdf');
+    let effectiveModel = modelSelect.value;
+    const isVisionCapable = /(gemini|gpt-4o|gpt-5|claude-3|claude-4|claude-sonnet|vision|vl|pixtral|llava)/i.test(effectiveModel);
+    if (hasMedia && !isVisionCapable) {
+      effectiveModel = 'gemini-2.5-flash';
+      metricsEl.textContent = '👁 Visão/PDF → gemini-2.5-flash';
+    }
     const resp = await fetch('api.php?p=/v1/chat/completions', {
       method: 'POST',
       headers: apiHeaders(),
       body: JSON.stringify({
-        model: modelSelect.value,
+        model: effectiveModel,
         messages: apiMessages,
         max_tokens: apiCfg.maxTokens || 8192,
         temperature: apiCfg.temperature ?? 0.2,
