@@ -190,21 +190,74 @@
   .code-wrap pre { padding: 12px 14px; overflow-x: auto; font-family: var(--mono); font-size: 13px; line-height: 1.5; }
   .code-wrap pre code { background: transparent; padding: 0; }
 
-  /* Composer */
+  /* Liquid-Glass PromptComposer (Ember Terracotta) */
   .composer-wrap { width: 100%; max-width: 740px; margin: 0 auto; padding: 0 16px max(16px, env(safe-area-inset-bottom)); }
   .stage.empty .composer-wrap { padding-bottom: 0; }
   .composer-box {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
-    padding: 12px 14px 10px; box-shadow: 0 4px 24px rgba(0,0,0,.22);
-    transition: border-color .15s;
+    --mx: 50%; --my: 0%;
+    position: relative; overflow: visible;
+    background: rgba(36, 35, 33, 0.72);
+    backdrop-filter: blur(26px) saturate(150%); -webkit-backdrop-filter: blur(26px) saturate(150%);
+    border: 1px solid rgba(252, 200, 166, 0.14); border-radius: 24px;
+    padding: 16px 16px 12px 18px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 20px 60px rgba(0,0,0,.45);
+    transition: box-shadow .3s ease, border-color .2s ease;
   }
-  .composer-box:focus-within { border-color: var(--border-focus); }
+  .composer-box:focus-within {
+    border-color: rgba(244, 157, 112, 0.42);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 0 0 5px rgba(217,119,87,.09), 0 22px 65px rgba(0,0,0,.5);
+  }
+  .composer-box.nudge { animation: ppcNudge .45s cubic-bezier(.36,.07,.19,.97); }
+  @keyframes ppcNudge { 20%{transform:translateX(-7px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(2px)} }
+  .ppc-sheen {
+    position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(420px circle at var(--mx) var(--my), rgba(255,255,255,.07), transparent 55%);
+  }
+  .ppc-field { position: relative; }
   .composer-box textarea {
     width: 100%; border: 0; outline: 0; resize: none; background: transparent; color: var(--text);
-    font-family: var(--sans); font-size: 15.5px; line-height: 1.5; min-height: 44px; max-height: 200px;
+    font-family: var(--sans); font-size: 15.5px; line-height: 1.55; min-height: 48px; max-height: 190px;
+    position: relative; z-index: 2;
   }
-  .composer-box textarea::placeholder { color: var(--text-muted); }
-  .composer-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; gap: 8px; }
+  .ppc-ph {
+    position: absolute; left: 0; top: 0; right: 0; font-size: 15.5px; line-height: 1.55;
+    color: #8b8881; pointer-events: none; z-index: 1;
+    overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  }
+  .ppc-caret {
+    display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -2px;
+    background: #f49d70; animation: ppcBlink 1s steps(1) infinite;
+  }
+  @keyframes ppcBlink { 50% { opacity: 0; } }
+  .ppc-platforms { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .ppc-pchip {
+    display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px;
+    border-radius: 10px; font-size: 12px; font-weight: 500; color: var(--text-muted);
+    background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03));
+    border: 1px solid rgba(255,255,255,.07); cursor: pointer; transition: all .18s;
+  }
+  .ppc-pchip:hover { color: var(--text); border-color: rgba(255,255,255,.16); }
+  .ppc-pchip.active {
+    color: #fff; background: linear-gradient(180deg, rgba(217,119,87,.24), rgba(217,119,87,.1));
+    border-color: rgba(244,157,112,.45);
+  }
+  .composer-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; gap: 8px; }
+  .send-btn {
+    width: 38px; height: 38px; border-radius: 50%; border: 0;
+    background: linear-gradient(160deg, #fcc8a6, #f49d70 48%, #e07a45);
+    color: #2b1004; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    font-size: 17px; font-weight: 800; flex-shrink: 0;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 4px 16px rgba(224,122,69,.42);
+    transition: transform .25s cubic-bezier(.16,1,.3,1), filter .2s;
+  }
+  .send-btn:hover { transform: scale(1.07); }
+  .send-btn:active { transform: scale(.94); }
+  .send-btn[data-ready="false"] { filter: saturate(.35) brightness(.75); }
+  .send-btn[data-ready="true"] { animation: ppcReady 2.4s ease-in-out infinite; }
+  @keyframes ppcReady { 50% { box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 4px 26px rgba(224,122,69,.55), 0 0 0 6px rgba(217,119,87,.08); } }
+  .send-btn:disabled { opacity: .45; cursor: not-allowed; animation: none; }
+  .ppc-hint { font-size: 11.5px; color: var(--text-muted); text-align: center; margin-top: 10px; }
+  .ppc-hint kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; background: rgba(20,20,24,.7); border: 1px solid var(--border); color: var(--text); }
   .composer-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .attach-btn {
     width: 32px; height: 32px; border-radius: 8px; border: 0; background: transparent;
@@ -422,9 +475,20 @@
 
       <div class="composer-wrap">
         <form class="composer-box" id="composerForm">
+          <span class="ppc-sheen" aria-hidden="true"></span>
           <div class="attach-preview" id="attachPreview"></div>
-          <textarea id="inp" rows="1" placeholder="Como posso ajudar você hoje? (cole imagens ou clique em 📎)"></textarea>
+          <div class="ppc-field">
+            <textarea id="inp" rows="2"></textarea>
+            <span class="ppc-ph" id="ppcPh" aria-hidden="true"><span id="ppcTyped"></span><i class="ppc-caret" id="ppcCaret"></i></span>
+          </div>
           <input type="file" id="fileInput" multiple hidden accept="image/*,.pdf,.txt,.md,.csv,.json,.js,.ts,.py,.php,.html,.css,.sql,.xml,.yaml,.yml,.sh,.log,.c,.cpp,.java,.go,.rs" />
+          <div class="ppc-platforms" id="ppcPlatforms" role="radiogroup" aria-label="Tipo de projeto">
+            <button type="button" class="ppc-pchip active" data-plat="">✦ Geral</button>
+            <button type="button" class="ppc-pchip" data-plat="Web app">▣ Web app</button>
+            <button type="button" class="ppc-pchip" data-plat="Mobile app">📱 Mobile app</button>
+            <button type="button" class="ppc-pchip" data-plat="Dashboard">▤ Dashboard</button>
+            <button type="button" class="ppc-pchip" data-plat="API / Script">⚡ API / Script</button>
+          </div>
           <div class="composer-bar">
             <div class="composer-left">
               <button class="attach-btn" id="btnAttach" type="button" title="Anexar foto, PDF ou arquivo">📎</button>
@@ -432,9 +496,10 @@
                 <option value="n3on">Africa (Local)</option>
               </select>
             </div>
-            <button class="send-btn" id="sendBtn" type="submit" title="Enviar">↑</button>
+            <button class="send-btn" id="sendBtn" type="submit" title="Enviar" data-ready="false">↑</button>
           </div>
         </form>
+        <p class="ppc-hint"><kbd>Enter</kbd> para enviar · <kbd>Shift</kbd> + <kbd>Enter</kbd> para nova linha</p>
 
         <div class="quick-chips">
           <button class="chip" data-p="Escreva um script Python completo para monitorar CPU e RAM.">Código</button>
@@ -1924,6 +1989,61 @@ btnLogout.onclick = async () => {
       setTimeout(() => authModal.classList.add('open'), 2300);
     }
   } catch {}
+})();
+
+// === LIQUID-GLASS PROMPT COMPOSER INTERACTIONS ===
+let selectedPlatform = '';
+const ppcPh = document.getElementById('ppcPh');
+const ppcTyped = document.getElementById('ppcTyped');
+const ppcCaret = document.getElementById('ppcCaret');
+
+composerBox.addEventListener('pointermove', ev => {
+  const r = composerBox.getBoundingClientRect();
+  composerBox.style.setProperty('--mx', ((ev.clientX - r.left) / r.width) * 100 + '%');
+  composerBox.style.setProperty('--my', ((ev.clientY - r.top) / r.height) * 100 + '%');
+});
+
+document.querySelectorAll('.ppc-pchip').forEach(ch => {
+  ch.onclick = () => {
+    document.querySelectorAll('.ppc-pchip').forEach(x => x.classList.remove('active'));
+    ch.classList.add('active');
+    selectedPlatform = ch.dataset.plat || '';
+  };
+});
+
+function syncComposerState() {
+  const hasContent = inp.value.trim().length > 0 || pendingFiles.length > 0;
+  sendBtn.setAttribute('data-ready', hasContent ? 'true' : 'false');
+  ppcPh.style.display = inp.value.length > 0 ? 'none' : '';
+}
+inp.addEventListener('input', syncComposerState);
+inp.addEventListener('focus', () => { ppcTyped.textContent = 'Descreva sua ideia ou cole um código/arquivo...'; ppcCaret.style.display = 'none'; });
+inp.addEventListener('blur', () => { ppcCaret.style.display = ''; });
+
+(function runExampleTyper() {
+  const examples = [
+    'Um dashboard de vendas em tempo real com gráficos e alertas...',
+    'Um app mobile de agendamentos com confirmação automática no WhatsApp...',
+    'Uma API REST em Python/FastAPI com autenticação JWT e SQLite...',
+    'Refatore este código e encontre a causa raiz do bug...'
+  ];
+  let i = 0, n = 0, back = false;
+  function tick() {
+    if (document.activeElement === inp || inp.value.length > 0) { setTimeout(tick, 400); return; }
+    const full = examples[i % examples.length];
+    if (!back) {
+      n++;
+      ppcTyped.textContent = full.slice(0, n);
+      if (n >= full.length) { back = true; setTimeout(tick, 2200); return; }
+      setTimeout(tick, 28 + Math.random() * 35);
+    } else {
+      n = Math.max(0, n - 3);
+      ppcTyped.textContent = full.slice(0, n);
+      if (n === 0) { back = false; i++; setTimeout(tick, 380); return; }
+      setTimeout(tick, 14);
+    }
+  }
+  setTimeout(tick, 900);
 })();
 
 // Intro splash cross-fade
