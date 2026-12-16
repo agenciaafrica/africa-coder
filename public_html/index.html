@@ -344,22 +344,20 @@
     cursor: pointer; user-select: none;
   }
   .intro-splash.fade-out { opacity: 0; transform: scale(1.04); pointer-events: none; }
-  .intro-logo {
-    font-family: 'Space Grotesk', var(--sans); font-size: clamp(34px, 8.5vw, 78px); font-weight: 700;
-    letter-spacing: .06em; color: var(--text); text-align: center; line-height: 1.1;
-    min-height: 1.15em; padding: 0 16px;
-    text-shadow: 0 0 36px rgba(217, 119, 87, .35);
+  .intro-stage-text {
+    font-family: 'Space Grotesk', var(--sans); font-weight: 700;
+    color: var(--text); text-align: center; line-height: 1.2;
+    max-width: 90vw; min-height: 1.4em; padding: 0 18px;
+    transition: opacity .38s ease, transform .38s ease;
+    text-shadow: 0 0 36px rgba(217, 119, 87, .38);
   }
-  .intro-logo .slash { color: var(--accent); }
-  .intro-sub {
-    font-family: 'Space Grotesk', var(--sans); font-size: clamp(13px, 3.2vw, 21px); font-weight: 500;
-    letter-spacing: .12em; color: #fcc8a6; text-align: center; line-height: 1.4;
-    max-width: 90vw; min-height: 1.5em; padding: 0 16px;
-    text-shadow: 0 0 22px rgba(217, 119, 87, .42);
-  }
+  .intro-stage-text.out { opacity: 0; transform: translateY(-10px) scale(.98); }
+  .intro-stage-text.is-brand { font-size: clamp(36px, 9vw, 82px); letter-spacing: .07em; }
+  .intro-stage-text.is-phrase { font-size: clamp(24px, 6vw, 52px); letter-spacing: .08em; color: #fcc8a6; }
+  .intro-stage-text .slash { color: var(--accent); }
   .intro-cursor {
-    display: inline-block; width: 3px; height: .95em; background: var(--accent);
-    margin-left: 4px; vertical-align: -2px; animation: introCaret .65s step-end infinite;
+    display: inline-block; width: 3px; height: .92em; background: var(--accent);
+    margin-left: 5px; vertical-align: -2px; animation: introCaret .65s step-end infinite;
   }
   .intro-bar {
     width: min(260px, 60vw); height: 2px; background: rgba(255,255,255,.08);
@@ -466,9 +464,8 @@
     <span class="ai-loader-letter" style="animation-delay:0.3s">W</span>
     <div class="ai-loader-circle"></div>
   </div>
-  <div class="intro-logo" id="introLogoText"></div>
-  <div class="intro-sub" id="introSubText"></div>
-  <div class="intro-bar"><div class="intro-bar-fill"></div></div>
+  <div class="intro-stage-text is-brand" id="introStageText"></div>
+  <div class="intro-bar"><div class="intro-bar-fill" style="animation-duration:4.6s;"></div></div>
 </div>
 <div class="app" id="app">
   <div class="backdrop" id="backdrop"></div>
@@ -2113,33 +2110,44 @@ inp.addEventListener('blur', () => { ppcCaret.style.display = ''; });
   setTimeout(tick, 900);
 })();
 
-// Intro splash JS typewriter (never clips on any screen) + cross-fade
+// Intro splash phrase-by-phrase typewriter + cross-fade
 const introSplash = document.getElementById('introSplash');
-const introLogoEl = document.getElementById('introLogoText');
-const introSubEl = document.getElementById('introSubText');
-(function runIntroTypewriter() {
-  const titleStr = 'AFRICA/CODER';
-  const subStr = 'SEM BARREIRAS, VOCÊ DITA AS REGRAS!';
-  let i = 0, j = 0;
-  function typeTitle() {
-    if (i <= titleStr.length) {
-      const part = titleStr.slice(0, i).replace('/', '<span class="slash">/</span>');
-      introLogoEl.innerHTML = part + '<span class="intro-cursor"></span>';
-      i++;
-      setTimeout(typeTitle, 65);
-    } else {
-      introLogoEl.innerHTML = 'AFRICA<span class="slash">/</span>CODER';
-      setTimeout(typeSub, 140);
+const introStageEl = document.getElementById('introStageText');
+(function runIntroPhrases() {
+  const sequence = [
+    { text: 'AFRICA/CODER', cls: 'is-brand', speed: 55, hold: 750 },
+    { text: 'SEM BARREIRAS,', cls: 'is-phrase', speed: 45, hold: 650 },
+    { text: 'VOCÊ DITA AS REGRAS!', cls: 'is-phrase', speed: 42, hold: 900 }
+  ];
+  let idx = 0;
+  function playNext() {
+    if (!introSplash || introSplash.dataset.done) return;
+    if (idx >= sequence.length) { finishIntro(); return; }
+    const item = sequence[idx++];
+    introStageEl.className = 'intro-stage-text ' + item.cls;
+    introStageEl.innerHTML = '';
+    let c = 0;
+    function typeChar() {
+      if (introSplash.dataset.done) return;
+      if (c <= item.text.length) {
+        const chunk = escapeHtml(item.text.slice(0, c)).replace('/', '<span class="slash">/</span>');
+        introStageEl.innerHTML = chunk + '<span class="intro-cursor"></span>';
+        c++;
+        setTimeout(typeChar, item.speed);
+      } else {
+        setTimeout(() => {
+          if (idx < sequence.length) {
+            introStageEl.classList.add('out');
+            setTimeout(playNext, 380);
+          } else {
+            finishIntro();
+          }
+        }, item.hold);
+      }
     }
+    typeChar();
   }
-  function typeSub() {
-    if (j <= subStr.length) {
-      introSubEl.innerHTML = escapeHtml(subStr.slice(0, j)) + '<span class="intro-cursor"></span>';
-      j++;
-      setTimeout(typeSub, 34);
-    }
-  }
-  setTimeout(typeTitle, 180);
+  setTimeout(playNext, 220);
 })();
 
 function finishIntro() {
@@ -2150,7 +2158,6 @@ function finishIntro() {
   setTimeout(() => introSplash.remove(), 900);
 }
 introSplash.onclick = finishIntro;
-setTimeout(finishIntro, 3600);
 
 renderSidebar();
 renderChat();
