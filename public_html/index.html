@@ -391,6 +391,57 @@
   @keyframes introBarIn { to { opacity: 1; } }
   @keyframes introFill { to { width: 100%; } }
 
+  /* AI Loader Orb Component */
+  .ai-loader-wrap {
+    display: flex; align-items: center; justify-content: center; padding: 18px 8px;
+  }
+  .ai-loader-orb {
+    position: relative; width: 112px; height: 112px; display: flex; align-items: center; justify-content: center;
+    user-select: none; font-family: var(--sans); font-size: 13px; font-weight: 600; letter-spacing: .04em;
+  }
+  .ai-loader-letter {
+    display: inline-block; color: var(--text); opacity: .4;
+    animation: aiLoaderLetter 2.6s infinite;
+  }
+  .ai-loader-circle {
+    position: absolute; inset: 0; border-radius: 50%;
+    animation: aiLoaderCircle 4.5s linear infinite;
+  }
+  @keyframes aiLoaderCircle {
+    0% {
+      transform: rotate(90deg);
+      box-shadow:
+        0 5px 10px 0 #fcc8a6 inset,
+        0 10px 16px 0 #d97757 inset,
+        0 26px 28px 0 #7c2d12 inset,
+        0 0 4px 1.2px rgba(244, 157, 112, 0.35),
+        0 0 10px 2px rgba(217, 119, 87, 0.22);
+    }
+    50% {
+      transform: rotate(270deg);
+      box-shadow:
+        0 5px 10px 0 #f49d70 inset,
+        0 10px 6px 0 #e07a45 inset,
+        0 20px 28px 0 #9a3412 inset,
+        0 0 4px 1.2px rgba(244, 157, 112, 0.35),
+        0 0 10px 2px rgba(217, 119, 87, 0.22);
+    }
+    100% {
+      transform: rotate(450deg);
+      box-shadow:
+        0 5px 10px 0 #fcc8a6 inset,
+        0 10px 16px 0 #d97757 inset,
+        0 26px 28px 0 #7c2d12 inset,
+        0 0 4px 1.2px rgba(244, 157, 112, 0.35),
+        0 0 10px 2px rgba(217, 119, 87, 0.22);
+    }
+  }
+  @keyframes aiLoaderLetter {
+    0%, 100% { opacity: .4; transform: translateY(0); }
+    20% { opacity: 1; transform: scale(1.15); }
+    40% { opacity: .7; transform: translateY(0); }
+  }
+
   .backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 40; }
 
   @media (max-width: 860px) {
@@ -1139,7 +1190,7 @@ function renderMarkdown(text, isStreaming = false) {
 
   return rendered
     .replace(/@@CODE_(\d+)@@/g, (_, i) => codeTokens[Number(i)] || '')
-    .replace(/@@GEN_CODE_(\d+)@@/g, (_, n) => `<div class="callout" style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12.5px;"><span>⚙ Gerando código... (${n} chars) — será exibido ao concluir</span></div>`);
+    .replace(/@@GEN_CODE_(\d+)@@/g, (_, n) => aiLoaderHtml('Código'));
 }
 
 window.toggleCode = function(btn) {
@@ -1229,8 +1280,18 @@ window.copyBotMsg = function(btn) {
   setTimeout(() => btn.textContent = 'Copiar', 1200);
 };
 
+function aiLoaderHtml(text = 'Gerando') {
+  const spans = text.split('').map((ch, idx) =>
+    `<span class="ai-loader-letter" style="animation-delay:${(idx * 0.1).toFixed(1)}s">${ch === ' ' ? '&nbsp;' : escapeHtml(ch)}</span>`
+  ).join('');
+  return `<div class="ai-loader-wrap"><div class="ai-loader-orb">${spans}<div class="ai-loader-circle"></div></div></div>`;
+}
+
 function wrapBotCardHtml(rawText, modelName, isStreaming = false) {
   const safeRaw = escapeHtml(rawText).replace(/"/g, '&quot;');
+  const bodyHtml = (rawText === '...' || (!rawText && isStreaming))
+    ? aiLoaderHtml('Gerando')
+    : renderMarkdown(rawText, isStreaming);
   return `<div class="bot-card" data-raw="${safeRaw}">
     <div class="bot-card-head">
       <div class="bot-card-title"><span class="star">✦</span><span>Africa/Claw</span><span style="font-weight:400;color:var(--text-muted);font-size:11px;">· ${escapeHtml(modelName || modelSelect.value)}${isStreaming ? ' · gerando...' : ''}</span></div>
@@ -1240,7 +1301,7 @@ function wrapBotCardHtml(rawText, modelName, isStreaming = false) {
         <button class="card-act-btn" type="button" onclick="toggleBotCard(this)">▾ Recolher</button>
       </div>
     </div>
-    <div class="bot-card-body">${renderMarkdown(rawText, isStreaming)}</div>
+    <div class="bot-card-body">${bodyHtml}</div>
   </div>`;
 }
 
