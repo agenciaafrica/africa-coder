@@ -23,9 +23,23 @@ if ($path === '/health') {
 $customBase = trim($_SERVER['HTTP_X_UPSTREAM_URL'] ?? '');
 $apiKey = trim($_SERVER['HTTP_X_API_KEY'] ?? '');
 
-$base = $customBase !== '' ? rtrim($customBase, '/') : $DEFAULT_UPSTREAM;
-if ($apiKey === '' && $base === $DEFAULT_UPSTREAM) {
+$method = $_SERVER['REQUEST_METHOD'];
+$raw = file_get_contents('php://input');
+
+$needsKey = ($customBase !== '' && preg_match('#(openrouter\.ai|groq\.com|openai\.com|notrack\.ai)#i', $customBase));
+if ($method === 'POST' && $needsKey && $apiKey === '') {
+    $base = $DEFAULT_UPSTREAM;
     $apiKey = $DEFAULT_API_KEY;
+    $decoded = json_decode($raw, true);
+    if (is_array($decoded)) {
+        $decoded['model'] = 'gemini-2.5-flash';
+        $raw = json_encode($decoded);
+    }
+} else {
+    $base = $customBase !== '' ? rtrim($customBase, '/') : $DEFAULT_UPSTREAM;
+    if ($apiKey === '' && $base === $DEFAULT_UPSTREAM) {
+        $apiKey = $DEFAULT_API_KEY;
+    }
 }
 
 if (preg_match('#/(v1|openai)$#i', $base) && strpos($path, '/v1/') === 0) {
@@ -34,11 +48,14 @@ if (preg_match('#/(v1|openai)$#i', $base) && strpos($path, '/v1/') === 0) {
     $url = $base . $path;
 }
 
-$method = $_SERVER['REQUEST_METHOD'];
-$raw = file_get_contents('php://input');
 $isStream = ($method === 'POST' && strpos($raw, '"stream":true') !== false);
 
-$headers = ['Content-Type: application/json'];
+$headers = [
+    'Content-Type: application/json',
+    'HTTP-Referer: https://agenciaafrica.com.br',
+    'X-Title: Africa/Claw',
+    'User-Agent: AfricaClaw/1.0',
+];
 if ($apiKey !== '') {
     $headers[] = 'Authorization: Bearer ' . $apiKey;
 }
