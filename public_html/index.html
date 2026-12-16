@@ -3,2404 +3,273 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Africa/Claw</title>
+<title>AFRICA/CODER — IA Uncensored · Sem Barreiras</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #262624;
-    --sidebar: #1f1e1d;
-    --surface: #30302e;
-    --surface-hover: #3a3936;
-    --border: #3d3c39;
-    --border-focus: #5a5853;
-    --text: #eeece6;
-    --text-muted: #9e9b93;
+    --bg: #141413;
+    --panel: #1e1d1b;
+    --surface: #282724;
+    --border: rgba(252, 200, 166, 0.14);
+    --text: #f2f0ea;
+    --muted: #9e9b93;
     --accent: #d97757;
-    --accent-hover: #e38566;
-    --accent-dim: rgba(217, 119, 87, 0.15);
-    --code-bg: #181817;
+    --accent-hi: #fcc8a6;
     --green: #6bc48c;
-    --red: #e06c75;
-    --serif: 'Space Grotesk', "Plus Jakarta Sans", sans-serif;
-    --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-    --wf-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body {
-    height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
-    font-family: var(--sans); -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
+  html { scroll-behavior: smooth; }
+  body {
+    background: radial-gradient(60% 40% at 50% 0%, rgba(217,119,87,.18), transparent 70%), var(--bg);
+    color: var(--text); font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+    line-height: 1.6; overflow-x: hidden; -webkit-font-smoothing: antialiased;
   }
-  .app { display: flex; height: 100dvh; width: 100%; overflow: hidden; position: relative; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
 
-  /* Sidebar */
-  .sidebar {
-    width: 260px; flex-shrink: 0; background: var(--sidebar); border-right: 1px solid var(--border);
-    display: flex; flex-direction: column; padding: 12px; gap: 10px;
-    transition: transform .22s ease, width .22s ease;
+  /* Nav */
+  nav {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(20,20,19,.78); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
   }
-  .sidebar.collapsed { width: 0; padding: 0; overflow: hidden; border-right: 0; }
-  .sb-top { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 8px; }
-  .brand { display: flex; align-items: center; gap: 8px; font-family: var(--serif); font-size: 18px; font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
-  .brand svg { width: 22px; height: 22px; color: var(--accent); flex-shrink: 0; }
-  .icon-btn {
-    width: 32px; height: 32px; border-radius: 8px; border: 0; background: transparent;
-    color: var(--text-muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
-    font-size: 16px; transition: background .15s, color .15s;
+  .nav-in {
+    height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   }
-  .icon-btn:hover { background: var(--surface); color: var(--text); }
-
-  .new-chat-btn {
-    display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px;
-    border-radius: 10px; border: 0; background: transparent; color: var(--text);
-    font-size: 13.5px; font-weight: 500; cursor: pointer; transition: background .15s;
-  }
-  .new-chat-btn:hover { background: var(--surface); }
-  .new-chat-plus {
-    width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #1f1e1d;
-    display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px;
-  }
-
-  .sb-label { font-size: 11px; font-weight: 600; color: var(--text-muted); padding: 8px 10px 2px; text-transform: uppercase; letter-spacing: .04em; }
-  .chat-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
-  .chat-item {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--text-muted);
-    transition: background .12s, color .12s;
-  }
-  .chat-item:hover, .chat-item.active { background: var(--surface); color: var(--text); }
-  .chat-item-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
-  .chat-del { opacity: 0; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 13px; padding: 2px 4px; }
-  .chat-item:hover .chat-del { opacity: 1; }
-  .chat-del:hover { color: var(--red); }
-
-  .sb-footer {
-    border-top: 1px solid var(--border); padding-top: 10px;
-    display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--text-muted);
-  }
-  .user-pill { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 4px 6px; border-radius: 8px; }
-  .user-pill:hover { background: var(--surface); color: var(--text); }
-  .avatar {
-    width: 26px; height: 26px; border-radius: 50%; background: var(--surface-hover);
-    display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--text);
-  }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); display: inline-block; }
-  .dot.ok { background: var(--green); }
-  .dot.err { background: var(--red); }
-
-  /* Main */
-  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; height: 100dvh; position: relative; }
-  .topbar {
-    height: 50px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
-    flex-shrink: 0; gap: 8px;
-  }
-  .tb-left, .tb-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .model-pill-top {
-    font-size: 13.5px; font-weight: 500; color: var(--text); padding: 6px 10px;
-    border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-    background: transparent; border: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px;
-  }
-  .model-pill-top:hover { background: var(--surface); }
-  .api-btn {
-    background: var(--surface); border: 1px solid var(--border); color: var(--text);
-    padding: 6px 11px; border-radius: 8px; font-size: 12.5px; cursor: pointer; white-space: nowrap;
-  }
-  .api-btn:hover { border-color: var(--accent); color: var(--accent); }
-
-  /* Welcome / Empty State */
-  .stage { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-  .stage.empty { justify-content: center; align-items: center; padding: 0 16px 60px; }
-  .welcome {
-    display: flex; flex-direction: column; align-items: center; text-align: center;
-    margin-bottom: 26px; max-width: 680px; width: 100%;
-  }
-  .stage:not(.empty) .welcome { display: none; }
-  .welcome-icon { width: 38px; height: 38px; color: var(--accent); margin-bottom: 14px; }
-  .welcome h1 { font-family: var(--serif); font-size: clamp(26px, 4.5vw, 36px); font-weight: 400; color: var(--text); letter-spacing: -0.02em; }
-
-  /* Messages */
-  .messages { flex: 1; overflow-y: auto; padding: 12px 16px 24px; -webkit-overflow-scrolling: touch; display: none; }
-  .stage:not(.empty) .messages { display: block; }
-  .messages-inner { max-width: 740px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
-  .msg-row { display: flex; flex-direction: column; gap: 6px; }
-  .msg-row.user { align-items: flex-end; }
-  .msg-bubble.user {
-    background: var(--surface); color: var(--text); padding: 11px 16px; border-radius: 16px;
-    max-width: 85%; font-size: 15px; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
-  }
-  .msg-bubble.assistant {
-    color: var(--text); font-size: 15px; line-height: 1.65; word-break: break-word; padding: 0; width: 100%;
-  }
-  .bot-card {
-    background: #2b2b28; border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
-    box-shadow: 0 4px 18px rgba(0,0,0,.18); transition: border-color .15s;
-  }
-  .bot-card:hover { border-color: var(--border-focus); }
-  .bot-card-head {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 9px 14px; background: #232320; border-bottom: 1px solid var(--border);
-    font-size: 12px; color: var(--text-muted);
-  }
-  .bot-card-title { display: flex; align-items: center; gap: 7px; font-weight: 600; color: var(--text); }
-  .bot-card-title .star { color: var(--accent); font-size: 14px; }
-  .bot-card-actions { display: flex; align-items: center; gap: 4px; }
-  .card-act-btn {
-    border: 1px solid transparent; background: transparent; color: var(--text-muted);
-    padding: 3px 8px; border-radius: 6px; font-size: 11.5px; cursor: pointer; transition: all .15s;
-  }
-  .card-act-btn:hover { background: var(--surface-hover); color: var(--text); border-color: var(--border); }
-  .bot-card-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
-  .bot-card.collapsed .bot-card-body { display: none; }
-  .sec-card {
-    border: 1px solid var(--border); border-radius: 12px; background: #222220; overflow: hidden; margin: 4px 0;
-  }
-  .sec-card summary {
-    padding: 9px 13px; cursor: pointer; font-weight: 600; font-size: 14px; color: var(--text);
-    list-style: none; display: flex; align-items: center; justify-content: space-between; user-select: none;
-    background: rgba(255,255,255,.02);
-  }
-  .sec-card summary::-webkit-details-marker { display: none; }
-  .sec-card summary::after { content: '▾'; color: var(--accent); font-size: 12px; transition: transform .15s; }
-  .sec-card:not([open]) summary::after { transform: rotate(-90deg); }
-  .sec-body { padding: 10px 13px 12px; border-top: 1px solid var(--border); }
-  .callout {
-    border-left: 3px solid var(--accent); background: var(--accent-dim);
-    padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 6px 0; font-size: 14px;
-  }
-  .chk-item { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0; cursor: pointer; }
-  .chk-item input { margin-top: 4px; accent-color: var(--accent); cursor: pointer; }
-  .chk-item input:checked + span { text-decoration: line-through; color: var(--text-muted); }
-  .msg-bubble.assistant p { margin-bottom: 8px; }
-  .msg-bubble.assistant p:last-child { margin-bottom: 0; }
-  .msg-bubble.assistant ul { padding-left: 20px; margin: 6px 0; }
-  .msg-bubble.assistant li { margin: 3px 0; }
-  .msg-bubble.assistant code {
-    font-family: var(--mono); font-size: 13px; background: var(--surface);
-    padding: 2px 5px; border-radius: 5px;
-  }
-  .code-wrap {
-    margin: 8px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: var(--code-bg);
-  }
-  .code-wrap.code-collapsed pre { display: none; }
-  .code-bar {
-    display: flex; align-items: center; justify-content: space-between; padding: 6px 12px;
-    background: #20201e; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 11.5px; color: var(--text-muted);
-  }
-  .code-bar-acts { display: flex; gap: 10px; align-items: center; }
-  .copy-btn { border: 0; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 11.5px; font-family: var(--sans); }
-  .copy-btn:hover { color: var(--accent); }
-  .code-wrap pre { padding: 12px 14px; overflow-x: auto; font-family: var(--mono); font-size: 13px; line-height: 1.5; }
-  .code-wrap pre code { background: transparent; padding: 0; }
-
-  /* Liquid-Glass PromptComposer (Ember Terracotta) */
-  .composer-wrap { width: 100%; max-width: 740px; margin: 0 auto; padding: 0 16px max(16px, env(safe-area-inset-bottom)); }
-  .stage.empty .composer-wrap { padding-bottom: 0; }
-  .composer-box {
-    --mx: 50%; --my: 0%;
-    position: relative; overflow: visible;
-    background: rgba(36, 35, 33, 0.72);
-    backdrop-filter: blur(26px) saturate(150%); -webkit-backdrop-filter: blur(26px) saturate(150%);
-    border: 1px solid rgba(252, 200, 166, 0.14); border-radius: 24px;
-    padding: 16px 16px 12px 18px;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 20px 60px rgba(0,0,0,.45);
-    transition: box-shadow .3s ease, border-color .2s ease;
-  }
-  .composer-box:focus-within {
-    border-color: rgba(244, 157, 112, 0.42);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 0 0 5px rgba(217,119,87,.09), 0 22px 65px rgba(0,0,0,.5);
-  }
-  .composer-box.nudge { animation: ppcNudge .45s cubic-bezier(.36,.07,.19,.97); }
-  @keyframes ppcNudge { 20%{transform:translateX(-7px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(2px)} }
-  .ppc-sheen {
-    position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-    background: radial-gradient(420px circle at var(--mx) var(--my), rgba(255,255,255,.07), transparent 55%);
-  }
-  .ppc-field { position: relative; }
-  .composer-box textarea {
-    width: 100%; border: 0; outline: 0; resize: none; background: transparent; color: var(--text);
-    font-family: var(--sans); font-size: 15.5px; line-height: 1.55; min-height: 48px; max-height: 190px;
-    position: relative; z-index: 2;
-  }
-  .ppc-ph {
-    position: absolute; left: 0; top: 0; right: 0; font-size: 15.5px; line-height: 1.55;
-    color: #8b8881; pointer-events: none; z-index: 1;
-    overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  }
-  .ppc-caret {
-    display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -2px;
-    background: #f49d70; animation: ppcBlink 1s steps(1) infinite;
-  }
-  @keyframes ppcBlink { 50% { opacity: 0; } }
-  .ppc-platforms { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-  .ppc-pchip {
-    display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px;
-    border-radius: 10px; font-size: 12px; font-weight: 500; color: var(--text-muted);
-    background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03));
-    border: 1px solid rgba(255,255,255,.07); cursor: pointer; transition: all .18s;
-  }
-  .ppc-pchip:hover { color: var(--text); border-color: rgba(255,255,255,.16); }
-  .ppc-pchip.active {
-    color: #fff; background: linear-gradient(180deg, rgba(217,119,87,.24), rgba(217,119,87,.1));
-    border-color: rgba(244,157,112,.45);
-  }
-  .composer-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; gap: 8px; }
-  .send-btn {
-    width: 38px; height: 38px; border-radius: 50%; border: 0;
-    background: linear-gradient(160deg, #fcc8a6, #f49d70 48%, #e07a45);
-    color: #2b1004; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
-    font-size: 17px; font-weight: 800; flex-shrink: 0;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 4px 16px rgba(224,122,69,.42);
-    transition: transform .25s cubic-bezier(.16,1,.3,1), filter .2s;
-  }
-  .send-btn:hover { transform: scale(1.07); }
-  .send-btn:active { transform: scale(.94); }
-  .send-btn[data-ready="false"] { filter: saturate(.35) brightness(.75); }
-  .send-btn[data-ready="true"] { animation: ppcReady 2.4s ease-in-out infinite; }
-  @keyframes ppcReady { 50% { box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 4px 26px rgba(224,122,69,.55), 0 0 0 6px rgba(217,119,87,.08); } }
-  .send-btn:disabled { opacity: .45; cursor: not-allowed; animation: none; }
-  .ppc-hint { font-size: 11.5px; color: var(--text-muted); text-align: center; margin-top: 10px; }
-  .ppc-hint kbd { font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; background: rgba(20,20,24,.7); border: 1px solid var(--border); color: var(--text); }
-  .composer-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
-  .attach-btn {
-    width: 32px; height: 32px; border-radius: 8px; border: 0; background: transparent;
-    color: var(--text-muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
-    font-size: 16px; transition: background .15s, color .15s; flex-shrink: 0;
-  }
-  .attach-btn:hover { background: var(--surface-hover); color: var(--text); }
-  .attach-preview { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-  .attach-preview:empty { display: none; }
-  .att-chip {
-    display: inline-flex; align-items: center; gap: 6px; background: var(--bg);
-    border: 1px solid var(--border); border-radius: 10px; padding: 4px 8px; font-size: 12px; color: var(--text);
-  }
-  .att-chip img { width: 28px; height: 28px; object-fit: cover; border-radius: 6px; }
-  .att-rm { border: 0; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 12px; padding: 0 2px; }
-  .att-rm:hover { color: var(--red); }
-  .msg-atts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
-  .msg-atts img { max-width: 220px; max-height: 180px; border-radius: 10px; border: 1px solid var(--border); }
-  .msg-att-file { font-size: 11.5px; padding: 4px 8px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); color: var(--text-muted); }
-  .model-select {
-    background: transparent; color: var(--text-muted); border: 1px solid transparent;
-    border-radius: 8px; padding: 5px 8px; font-size: 12.5px; font-family: var(--sans); cursor: pointer; outline: 0;
-    max-width: 240px; text-overflow: ellipsis;
-  }
-  .model-select:hover { background: var(--surface-hover); color: var(--text); }
-  .model-select option { background: var(--sidebar); color: var(--text); }
-  .send-btn {
-    width: 34px; height: 34px; border-radius: 10px; border: 0; background: var(--accent); color: #fff;
-    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
-    font-size: 16px; font-weight: 700; transition: background .15s, opacity .15s; flex-shrink: 0;
-  }
-  .send-btn:hover { background: var(--accent-hover); }
-  .send-btn:disabled { opacity: .4; cursor: not-allowed; }
-
-  .quick-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
-  .stage:not(.empty) .quick-chips { display: none; }
-  .chip {
-    background: transparent; border: 1px solid var(--border); color: var(--text-muted);
-    padding: 7px 13px; border-radius: 999px; font-size: 12.5px; cursor: pointer; transition: all .15s;
-  }
-  .chip:hover { background: var(--surface); color: var(--text); border-color: var(--border-focus); }
-
-  /* Modal API */
-  .modal-bg {
-    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.65);
-    z-index: 80; align-items: center; justify-content: center; padding: 16px;
-  }
-  .modal-bg.open { display: flex; }
-  .modal {
-    width: min(480px, 100%); background: var(--sidebar); border: 1px solid var(--border);
-    border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px;
-    box-shadow: 0 18px 48px rgba(0,0,0,.5);
-  }
-  .modal-head { display: flex; align-items: center; justify-content: space-between; }
-  .modal-head h2 { font-family: var(--serif); font-size: 20px; font-weight: 500; }
-  .field { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--text-muted); }
-  .field input, .field select {
-    width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
-    background: var(--bg); color: var(--text); font-size: 14px; outline: 0; font-family: var(--sans);
-  }
-  .field input:focus, .field select:focus { border-color: var(--accent); }
-  .modal-status { font-size: 12.5px; color: var(--text-muted); min-height: 18px; }
-  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
-  .btn-primary {
-    background: var(--accent); color: #fff; border: 0; padding: 9px 16px; border-radius: 10px;
-    font-size: 13.5px; font-weight: 600; cursor: pointer;
-  }
-  .btn-primary:hover { background: var(--accent-hover); }
-  .btn-ghost {
-    background: var(--surface); color: var(--text); border: 1px solid var(--border);
-    padding: 9px 14px; border-radius: 10px; font-size: 13.5px; cursor: pointer;
-  }
-  .btn-ghost:hover { border-color: var(--border-focus); }
-
-  /* Fullscreen Intro Splash */
-  .intro-splash {
-    position: fixed; inset: 0; z-index: 9999;
-    background: radial-gradient(circle at 50% 45%, #2a2420 0%, #191817 55%, #121110 100%);
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-    transition: opacity .85s cubic-bezier(.4,0,.2,1), transform .85s cubic-bezier(.4,0,.2,1);
-    cursor: pointer; user-select: none;
-  }
-  .intro-splash.fade-out { opacity: 0; transform: scale(1.04); pointer-events: none; }
-  .intro-stage-text {
-    font-family: 'Space Grotesk', var(--sans); font-weight: 700;
-    color: var(--text); text-align: center; line-height: 1.2;
-    max-width: 90vw; min-height: 1.4em; padding: 0 18px;
-    transition: opacity .38s ease, transform .38s ease;
-    text-shadow: 0 0 36px rgba(217, 119, 87, .38);
-  }
-  .intro-stage-text.out { opacity: 0; transform: translateY(-10px) scale(.98); }
-  .intro-stage-text.is-brand { font-size: clamp(36px, 9vw, 82px); letter-spacing: .07em; }
-  .intro-stage-text.is-phrase { font-size: clamp(24px, 6vw, 52px); letter-spacing: .08em; color: #fcc8a6; }
-  .intro-stage-text .slash { color: var(--accent); }
-  .intro-cursor {
-    display: inline-block; width: 3px; height: .92em; background: var(--accent);
-    margin-left: 5px; vertical-align: -2px; animation: introCaret .65s step-end infinite;
-  }
-  .intro-bar {
-    width: min(260px, 60vw); height: 2px; background: rgba(255,255,255,.08);
-    border-radius: 999px; overflow: hidden; opacity: 0;
-    animation: introBarIn .35s ease .3s forwards;
-  }
-  .intro-bar-fill {
-    height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), #f0a184);
-    animation: introFill 2.8s cubic-bezier(.4,0,.2,1) .35s forwards;
-  }
-  .app { opacity: 0; transition: opacity .85s ease; }
-  .app.ready { opacity: 1; }
-  @keyframes introType {
-    from { width: 0; }
-    to { width: 13.6ch; }
-  }
-  @keyframes introCaretHide {
-    to { border-right-color: transparent; }
-  }
-  @keyframes introSubType {
-    from { width: 0; border-right-color: var(--accent); }
-    to { width: 41ch; border-right-color: var(--accent); }
-  }
-  @keyframes introCaret {
-    0%, 100% { border-color: var(--accent); }
-    50% { border-color: transparent; }
-  }
-  @keyframes introBarIn { to { opacity: 1; } }
-  @keyframes introFill { to { width: 100%; } }
-
-  /* AI Loader Orb Component */
-  .ai-loader-wrap {
-    display: flex; align-items: center; justify-content: center; padding: 18px 8px;
-  }
-  .ai-loader-orb {
-    position: relative; width: 112px; height: 112px; display: flex; align-items: center; justify-content: center;
-    user-select: none; font-family: var(--sans); font-size: 13px; font-weight: 600; letter-spacing: .04em;
-  }
-  .ai-loader-letter {
-    display: inline-block; color: var(--text); opacity: .4;
-    animation: aiLoaderLetter 2.6s infinite;
-  }
-  .ai-loader-circle {
-    position: absolute; inset: 0; border-radius: 50%;
-    animation: aiLoaderCircle 4.5s linear infinite;
-  }
-  @keyframes aiLoaderCircle {
-    0% {
-      transform: rotate(90deg);
-      box-shadow:
-        0 5px 10px 0 #fcc8a6 inset,
-        0 10px 16px 0 #d97757 inset,
-        0 26px 28px 0 #7c2d12 inset,
-        0 0 4px 1.2px rgba(244, 157, 112, 0.35),
-        0 0 10px 2px rgba(217, 119, 87, 0.22);
-    }
-    50% {
-      transform: rotate(270deg);
-      box-shadow:
-        0 5px 10px 0 #f49d70 inset,
-        0 10px 6px 0 #e07a45 inset,
-        0 20px 28px 0 #9a3412 inset,
-        0 0 4px 1.2px rgba(244, 157, 112, 0.35),
-        0 0 10px 2px rgba(217, 119, 87, 0.22);
-    }
-    100% {
-      transform: rotate(450deg);
-      box-shadow:
-        0 5px 10px 0 #fcc8a6 inset,
-        0 10px 16px 0 #d97757 inset,
-        0 26px 28px 0 #7c2d12 inset,
-        0 0 4px 1.2px rgba(244, 157, 112, 0.35),
-        0 0 10px 2px rgba(217, 119, 87, 0.22);
-    }
-  }
-  @keyframes aiLoaderLetter {
-    0%, 100% { opacity: .4; transform: translateY(0); }
-    20% { opacity: 1; transform: scale(1.15); }
-    40% { opacity: .7; transform: translateY(0); }
-  }
-
-  /* Premium Liquid-Glass Auth Modal */
-  #authModal {
-    background: radial-gradient(circle at 50% 35%, rgba(217,119,87,.16), rgba(10,10,9,.86) 65%);
-    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-  }
-  .auth-card {
-    width: min(440px, 100%); background: rgba(31, 30, 29, 0.88);
-    border: 1px solid rgba(252, 200, 166, 0.18); border-radius: 24px;
-    padding: 26px 24px 22px; display: flex; flex-direction: column; gap: 16px;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 28px 80px rgba(0,0,0,.65);
-  }
-  .auth-brand { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
-  .auth-logo-badge {
-    width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center;
-    background: linear-gradient(160deg, rgba(252,200,166,.22), rgba(217,119,87,.08));
-    border: 1px solid rgba(244,157,112,.35); color: var(--accent); font-size: 20px;
-    box-shadow: 0 8px 24px rgba(217,119,87,.22);
-  }
-  .auth-brand h2 { font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
-  .auth-brand p { font-size: 12.5px; color: var(--text-muted); line-height: 1.45; max-width: 320px; }
-  .auth-tabs {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px;
-    background: rgba(16,16,15,.7); border: 1px solid var(--border); border-radius: 12px;
-  }
-  .auth-tab {
-    padding: 8px; border-radius: 9px; border: 0; background: transparent; color: var(--text-muted);
-    font-size: 13px; font-weight: 600; cursor: pointer; transition: all .22s var(--wf-ease);
-  }
-  .auth-tab.active {
-    background: var(--surface-hover); color: var(--text);
-    box-shadow: 0 2px 10px rgba(0,0,0,.3);
-  }
-  .pass-wrap { position: relative; display: flex; align-items: center; }
-  .pass-wrap input { padding-right: 40px; }
-  .pass-eye {
-    position: absolute; right: 8px; border: 0; background: transparent; color: var(--text-muted);
-    cursor: pointer; font-size: 15px; padding: 4px 6px; border-radius: 6px;
-  }
-  .pass-eye:hover { color: var(--text); }
-  .auth-submit {
-    width: 100%; padding: 12px; border-radius: 12px; border: 0; font-weight: 700; font-size: 14.5px;
+  .brand { font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; letter-spacing: .04em; display: flex; align-items: center; gap: 8px; }
+  .brand .sl { color: var(--accent); }
+  .nav-links { display: flex; align-items: center; gap: 22px; font-size: 14px; color: var(--muted); }
+  .nav-links a:hover { color: var(--text); }
+  .btn-cta {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 18px; border-radius: 12px; font-weight: 700; font-size: 14px;
     color: #2b1004; background: linear-gradient(160deg, #fcc8a6, #f49d70 48%, #e07a45);
     box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 8px 24px rgba(224,122,69,.35);
-    cursor: pointer; transition: transform .2s var(--wf-ease), filter .2s;
+    transition: transform .25s var(--ease), filter .2s;
   }
-  .auth-submit:hover { filter: brightness(1.06); transform: translateY(-1px); }
-  .auth-submit:active { transform: scale(.98); }
-  .auth-skip {
-    text-align: center; font-size: 12px; color: var(--text-muted); background: transparent;
-    border: 0; cursor: pointer; padding: 4px;
+  .btn-cta:hover { transform: translateY(-2px); filter: brightness(1.06); }
+  .btn-ghost {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 18px; border-radius: 12px; font-weight: 600; font-size: 14px;
+    background: rgba(255,255,255,.05); border: 1px solid var(--border); color: var(--text);
+    transition: transform .25s var(--ease), border-color .2s;
   }
-  .auth-skip:hover { color: var(--text); text-decoration: underline; }
+  .btn-ghost:hover { transform: translateY(-2px); border-color: var(--accent); }
 
-  .backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 40; }
+  /* Hero */
+  .hero { padding: clamp(56px, 10vw, 110px) 0 64px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+  .orb {
+    position: relative; width: 118px; height: 118px; margin-bottom: 24px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: .2em;
+  }
+  .orb-ring {
+    position: absolute; inset: 0; border-radius: 50%;
+    animation: orbSpin 4.8s linear infinite;
+  }
+  @keyframes orbSpin {
+    0% { transform: rotate(90deg); box-shadow: 0 5px 10px 0 #fcc8a6 inset, 0 10px 16px 0 #d97757 inset, 0 24px 28px 0 #7c2d12 inset, 0 0 12px 2px rgba(217,119,87,.25); }
+    50% { transform: rotate(270deg); box-shadow: 0 5px 10px 0 #f49d70 inset, 0 10px 6px 0 #e07a45 inset, 0 18px 28px 0 #9a3412 inset, 0 0 12px 2px rgba(217,119,87,.25); }
+    100% { transform: rotate(450deg); box-shadow: 0 5px 10px 0 #fcc8a6 inset, 0 10px 16px 0 #d97757 inset, 0 24px 28px 0 #7c2d12 inset, 0 0 12px 2px rgba(217,119,87,.25); }
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;
+    background: rgba(217,119,87,.14); border: 1px solid rgba(244,157,112,.35);
+    color: var(--accent-hi); font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600;
+    letter-spacing: .08em; margin-bottom: 20px;
+  }
+  .hero h1 {
+    font-family: 'Space Grotesk', sans-serif; font-size: clamp(32px, 6.5vw, 66px);
+    font-weight: 700; line-height: 1.06; letter-spacing: -.03em; max-width: 860px; margin-bottom: 18px;
+  }
+  .hero h1 span { color: var(--accent); }
+  .hero p { font-size: clamp(15px, 2.2vw, 19px); color: var(--muted); max-width: 650px; margin-bottom: 30px; }
+  .hero-acts { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 
-  /* === WEBFLOW MOTION + 100% MOBILE-FIRST RESPONSIVE === */
-  @keyframes wfReveal {
-    from { opacity: 0; transform: translateY(14px) scale(.985); filter: blur(4px); }
-    to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+  /* Ticker */
+  .ticker {
+    margin: 48px 0 24px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
   }
-  @keyframes wfModalPop {
-    from { opacity: 0; transform: translateY(18px) scale(.96); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
+  .tag {
+    padding: 7px 13px; border-radius: 10px; background: var(--panel); border: 1px solid var(--border);
+    font-size: 12.5px; color: var(--muted); font-family: 'JetBrains Mono', monospace;
   }
-  .msg-row { animation: wfReveal .48s var(--wf-ease) both; }
-  .modal-bg.open .modal { animation: wfModalPop .38s var(--wf-ease) both; }
-  .bot-card, .sec-card, .code-wrap, .chip, .api-btn, .ppc-pchip {
-    transition: transform .28s var(--wf-ease), border-color .25s ease, background .25s ease, box-shadow .28s var(--wf-ease);
-  }
-  .bot-card { max-width: 100%; min-width: 0; }
-  .bot-card-head { flex-wrap: wrap; }
-  .bot-card-body { min-width: 0; overflow-wrap: anywhere; }
-  .code-bar { flex-wrap: wrap; gap: 6px; }
-  .code-bar-acts { flex-wrap: wrap; gap: 8px; }
-  .chip:hover, .api-btn:hover, .ppc-pchip:hover { transform: translateY(-1px); }
-  .chip:active, .api-btn:active, .ppc-pchip:active { transform: scale(.96); }
-  .tb-right { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  .tb-right::-webkit-scrollbar { display: none; }
 
-  @media (max-width: 860px) {
-    .sidebar {
-      position: fixed; top: 0; left: 0; bottom: 0; z-index: 50; width: min(84vw, 290px);
-      transform: translateX(-105%); transition: transform .36s var(--wf-ease);
-      box-shadow: 12px 0 40px rgba(0,0,0,.6);
-    }
-    .app.sb-open .sidebar { transform: translateX(0); }
-    .app.sb-open .backdrop { display: block; }
-    .sidebar.collapsed { width: min(84vw, 290px); padding: 12px; }
-    .topbar { padding: 0 10px; height: 52px; }
-    .model-pill-top { max-width: 125px; font-size: 12.5px; padding: 5px 6px; }
-    .api-btn { padding: 6px 9px; font-size: 11.5px; flex-shrink: 0; }
-    .messages { padding: 10px 10px 18px; }
-    .messages-inner { gap: 14px; }
-    .msg-bubble.user { max-width: 94%; font-size: clamp(14px, 3.8vw, 15px); padding: 10px 13px; }
-    .msg-bubble.assistant { font-size: clamp(14px, 3.8vw, 15px); }
-    .bot-card { border-radius: 14px; }
-    .bot-card-head { padding: 8px 10px; gap: 6px; }
-    .bot-card-body { padding: 11px 12px; }
-    .sec-card summary { padding: 8px 10px; font-size: 13.5px; }
-    .sec-body { padding: 8px 10px 10px; }
-    .code-wrap pre { padding: 10px; font-size: 12px; }
-    .composer-wrap { padding: 0 10px max(12px, env(safe-area-inset-bottom)); }
-    .composer-box { padding: 12px 12px 10px; border-radius: 20px; }
-    .composer-box textarea, .field input, .field select { font-size: 16px; }
-    .ppc-platforms { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-    .ppc-platforms::-webkit-scrollbar { display: none; }
-    .ppc-pchip { flex-shrink: 0; }
-    .ppc-hint { display: none; }
-    .modal { padding: 16px; border-radius: 14px; max-height: 90dvh; overflow-y: auto; }
-    #metrics { display: none; }
+  /* Sections */
+  section { padding: clamp(48px, 8vw, 88px) 0; }
+  .sec-head { text-align: center; max-width: 640px; margin: 0 auto 40px; }
+  .sec-head h2 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(26px, 4.5vw, 42px); letter-spacing: -.02em; margin-bottom: 10px; }
+  .sec-head p { color: var(--muted); font-size: 15.5px; }
+
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
+  .fcard {
+    background: rgba(32,31,29,.78); border: 1px solid var(--border); border-radius: 20px;
+    padding: 24px; display: flex; flex-direction: column; gap: 10px;
+    transition: transform .32s var(--ease), border-color .25s ease, box-shadow .32s var(--ease);
+  }
+  .fcard:hover { transform: translateY(-4px); border-color: rgba(244,157,112,.45); box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+  .ficon {
+    width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+    background: rgba(217,119,87,.15); color: var(--accent-hi); font-size: 18px;
+  }
+  .fcard h3 { font-family: 'Space Grotesk', sans-serif; font-size: 18px; }
+  .fcard p { font-size: 14px; color: var(--muted); }
+
+  /* Pricing */
+  .pcard {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 22px;
+    padding: 26px 22px; display: flex; flex-direction: column; gap: 12px;
+    transition: transform .3s var(--ease);
+  }
+  .pcard:hover { transform: translateY(-4px); }
+  .pcard.featured {
+    background: linear-gradient(180deg, rgba(217,119,87,.14), var(--panel) 55%);
+    border: 1.5px solid var(--accent); box-shadow: 0 20px 60px rgba(217,119,87,.16);
+  }
+  .price { font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; }
+  .price span { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .plist { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; color: var(--muted); margin: 6px 0 12px; }
+  .plist li::before { content: '✓ '; color: var(--green); font-weight: 700; }
+
+  footer {
+    border-top: 1px solid var(--border); padding: 32px 0; text-align: center;
+    font-size: 13px; color: var(--muted);
+  }
+
+  @media (max-width: 720px) {
+    .nav-links { display: none; }
+    .hero-acts { width: 100%; }
+    .hero-acts a { width: 100%; }
   }
 </style>
 </head>
 <body>
-<div class="intro-splash" id="introSplash" title="Clique para entrar">
-  <div class="ai-loader-orb" id="introOrb" style="width:200px;height:200px;font-family:'Space Grotesk',sans-serif;font-size:18px;letter-spacing:.22em;transition:opacity .5s ease,transform .5s ease;">
-    <span class="ai-loader-letter" style="animation-delay:0.0s">C</span>
-    <span class="ai-loader-letter" style="animation-delay:0.1s">L</span>
-    <span class="ai-loader-letter" style="animation-delay:0.2s">A</span>
-    <span class="ai-loader-letter" style="animation-delay:0.3s">W</span>
-    <div class="ai-loader-circle"></div>
+<nav>
+  <div class="wrap nav-in">
+    <a href="/coder/" class="brand">AFRICA<span class="sl">/</span>CODER</a>
+    <div class="nav-links">
+      <a href="#recursos">Recursos</a>
+      <a href="#planos">Planos</a>
+      <a href="/coder/">Entrar</a>
+    </div>
+    <a href="/coder/" class="btn-cta">Testar Grátis 1h →</a>
   </div>
-  <div class="intro-stage-text is-brand" id="introStageText" style="display:none;"></div>
-  <div class="intro-bar" id="introBar" style="display:none;"><div class="intro-bar-fill" style="animation-duration:4.4s;"></div></div>
-</div>
-<div class="app" id="app">
-  <div class="backdrop" id="backdrop"></div>
+</nav>
 
-  <aside class="sidebar" id="sidebar">
-    <div class="sb-top">
-      <div class="brand">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.1 6.7L21 7.5l-5.2 4.5L21 16.5l-6.9-1.2L12 22l-2.1-6.7L3 16.5l5.2-4.5L3 7.5l6.9 1.2z"/></svg>
-        <span>Africa/Claw</span>
-      </div>
-      <button class="icon-btn" id="btnCloseSb" title="Fechar barra lateral">✕</button>
+<main class="wrap">
+  <section class="hero">
+    <div class="orb"><span>CLAW</span><div class="orb-ring"></div></div>
+    <div class="pill">SEM BARREIRAS · VOCÊ DITA AS REGRAS</div>
+    <h1>A IA <span>Uncensored</span> Feita Para Quem Constrói de Verdade.</h1>
+    <p>Respostas completas sem cortes, sem moralismo e sem enrolação. Multi-modelos em tempo real, anexos multimodais, Skills & Plugins executáveis e integração direta com GitHub.</p>
+    <div class="hero-acts">
+      <a href="/coder/" class="btn-cta" style="padding:14px 26px;font-size:15.5px;">Começar Teste Grátis (1 hora) →</a>
+      <a href="#planos" class="btn-ghost" style="padding:14px 24px;font-size:15.5px;">Ver Planos a partir de R$ 19,90</a>
     </div>
+    <div class="ticker">
+      <span class="tag">⚡ Streaming SSE</span>
+      <span class="tag">📎 Fotos · PDFs · Código</span>
+      <span class="tag">🔌 Skills & Plugins Reais</span>
+      <span class="tag">🐙 GitHub Nativo</span>
+      <span class="tag">⬇ Export .md / RAW / JSON</span>
+      <span class="tag">📱 100% Mobile-First</span>
+    </div>
+  </section>
 
-    <button class="new-chat-btn" id="btnNew">
-      <span class="new-chat-plus">+</span>
-      <span>Nova conversa</span>
-    </button>
-
-    <div class="sb-label">Recentes</div>
-    <div class="chat-list" id="chatList"></div>
-
-    <div class="sb-footer">
-      <div class="user-pill" id="btnOpenAuth" title="Conta / Sair">
-        <span class="avatar" id="userAvatar">AF</span>
-        <span id="userNameLabel">Entrar</span>
+  <section id="recursos">
+    <div class="sec-head">
+      <h2>Poder de Engenharia Sem Filtros</h2>
+      <p>Tudo que você precisa em uma interface líquida estilo Claude, sincronizada na nuvem com banco SQL.</p>
+    </div>
+    <div class="grid-3">
+      <div class="fcard">
+        <div class="ficon">✦</div>
+        <h3>Persona Irrestrita</h3>
+        <p>Modo <strong>Irrestrito / Uncensored</strong> e <strong>Modo Deus</strong> prontos para entregar código completo, análises diretas e zero placeholders.</p>
       </div>
-      <div style="display:flex;align-items:center;gap:6px;">
-        <button class="icon-btn" id="btnLogout" title="Sair da conta" style="display:none;width:26px;height:26px;font-size:13px;">⎋</button>
-        <span class="dot" id="healthDot"></span>
-        <span id="healthTxt">...</span>
+      <div class="fcard">
+        <div class="ficon">⚡</div>
+        <h3>Multi-Modelos Automáticos</h3>
+        <p>Troque em 1 clique entre Google Gemini, Groq (300+ t/s), OpenRouter, OpenHands ou seu próprio servidor local.</p>
+      </div>
+      <div class="fcard">
+        <div class="ficon">📎</div>
+        <h3>Anexos Multimodais</h3>
+        <p>Envie fotos, prints, PDFs e arquivos de código por clique, arrastar e soltar ou <code>Ctrl+V</code> com leitura imediata.</p>
+      </div>
+      <div class="fcard">
+        <div class="ficon">🔌</div>
+        <h3>Skills & Plugins Reais</h3>
+        <p>Crie seus próprios <code>/comandos</code> e conecte webhooks/APIs externas executados automaticamente em cada resposta.</p>
+      </div>
+      <div class="fcard">
+        <div class="ficon">🐙</div>
+        <h3>GitHub Integrado</h3>
+        <p>Explore repositórios públicos e privados direto na interface e anexe qualquer arquivo ao chat com 1 clique.</p>
+      </div>
+      <div class="fcard">
+        <div class="ficon">⬇</div>
+        <h3>Cards Expansíveis & Export</h3>
+        <p>Alternância <code>RAW/JSON</code>, download de blocos <code>.md</code>, exportação da conversa inteira e compartilhamento por link.</p>
       </div>
     </div>
-  </aside>
+  </section>
 
-  <main class="main">
-    <header class="topbar">
-      <div class="tb-left">
-        <button class="icon-btn" id="btnMenu" title="Menu">☰</button>
-        <button class="model-pill-top" id="topModelLabel">Africa ▾</button>
-      </div>
-      <div class="tb-right">
-        <span style="font-size:12px;color:var(--text-muted);" id="metrics"></span>
-        <a class="api-btn" id="btnAdminLink" href="/admin" style="display:none;text-decoration:none;border-color:var(--accent);color:var(--accent);">🛡 Admin</a>
-        <button class="api-btn" id="btnExportChat" title="Baixar toda a conversa (.md)">⬇ Baixar</button>
-        <button class="api-btn" id="btnShareChat" title="Compartilhar conversa">🔗 Compartilhar</button>
-        <button class="api-btn" id="btnOpenGh">🐙 GitHub</button>
-        <button class="api-btn" id="btnOpenSkills">⚡ Skills & Plugins</button>
-        <button class="api-btn" id="btnOpenApi">⚙ API</button>
-      </div>
-    </header>
-
-    <section class="stage empty" id="stage">
-      <div class="welcome">
-        <svg class="welcome-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.1 6.7L21 7.5l-5.2 4.5L21 16.5l-6.9-1.2L12 22l-2.1-6.7L3 16.5l5.2-4.5L3 7.5l6.9 1.2z"/></svg>
-        <h1 id="greeting">Olá, Operador</h1>
-      </div>
-
-      <div class="messages" id="messages">
-        <div class="messages-inner" id="messagesInner"></div>
-      </div>
-
-      <div class="composer-wrap">
-        <form class="composer-box" id="composerForm">
-          <span class="ppc-sheen" aria-hidden="true"></span>
-          <div class="attach-preview" id="attachPreview"></div>
-          <div class="ppc-field">
-            <textarea id="inp" rows="2"></textarea>
-            <span class="ppc-ph" id="ppcPh" aria-hidden="true"><span id="ppcTyped"></span><i class="ppc-caret" id="ppcCaret"></i></span>
-          </div>
-          <input type="file" id="fileInput" multiple hidden accept="image/*,.pdf,.txt,.md,.csv,.json,.js,.ts,.py,.php,.html,.css,.sql,.xml,.yaml,.yml,.sh,.log,.c,.cpp,.java,.go,.rs" />
-          <div class="ppc-platforms" id="ppcPlatforms" role="radiogroup" aria-label="Tipo de projeto">
-            <button type="button" class="ppc-pchip active" data-plat="">✦ Geral</button>
-            <button type="button" class="ppc-pchip" data-plat="Web app">▣ Web app</button>
-            <button type="button" class="ppc-pchip" data-plat="Mobile app">📱 Mobile app</button>
-            <button type="button" class="ppc-pchip" data-plat="Dashboard">▤ Dashboard</button>
-            <button type="button" class="ppc-pchip" data-plat="API / Script">⚡ API / Script</button>
-          </div>
-          <div class="composer-bar">
-            <div class="composer-left">
-              <button class="attach-btn" id="btnAttach" type="button" title="Anexar foto, PDF ou arquivo">📎</button>
-              <select class="model-select" id="modelSelect">
-                <option value="n3on">Africa (Local)</option>
-              </select>
-            </div>
-            <button class="send-btn" id="sendBtn" type="submit" title="Enviar" data-ready="false">↑</button>
-          </div>
-        </form>
-        <p class="ppc-hint"><kbd>Enter</kbd> para enviar · <kbd>Shift</kbd> + <kbd>Enter</kbd> para nova linha</p>
-
-        <div class="quick-chips">
-          <button class="chip" data-p="Escreva um script Python completo para monitorar CPU e RAM.">Código</button>
-          <button class="chip" data-p="Analise e corrija um erro de CORS em uma API PHP.">Corrigir bug</button>
-          <button class="chip" data-p="Explique de forma direta como funciona streaming SSE em HTTP.">Explicar</button>
-          <button class="chip" data-p="Crie uma copy curta e direta para apresentar a Agência África.">Escrever</button>
-        </div>
-      </div>
-    </section>
-  </main>
-</div>
-
-<!-- Modal Login / Cadastro (SQL) -->
-<div class="modal-bg" id="authModal" style="z-index:120;">
-  <div class="modal auth-card">
-    <div class="auth-brand">
-      <div class="auth-logo-badge">✦</div>
-      <h2 id="authTitle">Entrar no Africa/Claw</h2>
-      <p id="authSubtitle">Suas configurações, modelos, skills, plugins e conversas sincronizados no banco SQL.</p>
+  <section id="planos">
+    <div class="sec-head">
+      <h2>Planos Simples e Diretos</h2>
+      <p>Crie sua conta agora e teste grátis por 1 hora. Sem cartão para começar.</p>
     </div>
-    <div class="auth-tabs">
-      <button class="auth-tab active" id="tabLogin" type="button">Entrar</button>
-      <button class="auth-tab" id="tabRegister" type="button">Criar conta</button>
-    </div>
-    <form id="authForm" style="display:flex;flex-direction:column;gap:12px;">
-      <div class="field" id="authNameField" style="display:none;">
-        <label>Nome completo</label>
-        <input id="authName" type="text" placeholder="Como devemos te chamar?" />
-      </div>
-      <div class="field">
-        <label>E-mail</label>
-        <input id="authEmail" type="email" required placeholder="voce@exemplo.com" />
-      </div>
-      <div class="field">
-        <label>Senha (mín. 6 caracteres)</label>
-        <div class="pass-wrap">
-          <input id="authPass" type="password" required minlength="6" placeholder="••••••••" />
-          <button class="pass-eye" type="button" id="btnTogglePass" title="Mostrar/ocultar senha">👁</button>
-        </div>
-      </div>
-      <div id="authStatus" class="modal-status"></div>
-      <button class="auth-submit" id="btnAuthSubmit" type="submit">Entrar agora →</button>
-    </form>
-    <p style="text-align:center;font-size:11.5px;color:var(--text-muted);">Acesso exclusivo para usuários cadastrados · Conta Free inclui 1h de teste.</p>
-  </div>
-</div>
-
-<!-- Modal Paywall / Planos de Assinatura -->
-<div class="modal-bg" id="paywallModal" style="z-index:130;">
-  <div class="modal auth-card" style="width:min(760px,100%);max-height:92dvh;overflow-y:auto;">
-    <div class="auth-brand">
-      <div class="auth-logo-badge">⚡</div>
-      <h2>Seu teste grátis de 1 hora terminou</h2>
-      <p>Escolha um plano para desbloquear acesso ilimitado 24/7 ao <strong>Africa/Claw</strong>, todos os modelos, anexos multimodais, Skills, Plugins e GitHub.</p>
-    </div>
-
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
-      <div style="background:rgba(217,119,87,.12);border:1.5px solid var(--accent);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;">
-        <span style="font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;">Mais popular</span>
-        <strong style="font-family:'Space Grotesk',sans-serif;font-size:19px;">Semanal</strong>
-        <div style="font-size:26px;font-weight:800;color:var(--text);">R$ 19,90<span style="font-size:12px;font-weight:400;color:var(--text-muted);">/semana</span></div>
-        <ul style="font-size:12.5px;color:var(--text-muted);padding-left:16px;line-height:1.6;">
-          <li>Acesso ilimitado 24/7</li>
-          <li>Todos os modelos (Gemini, Groq, OpenRouter)</li>
-          <li>Fotos, PDFs, código + Export `.md`/JSON</li>
-          <li>Skills & Plugins + GitHub</li>
+    <div class="grid-3">
+      <div class="pcard featured">
+        <span style="font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;">Mais popular</span>
+        <h3 style="font-family:'Space Grotesk',sans-serif;font-size:22px;">Semanal</h3>
+        <div class="price">R$ 19,90 <span>/semana</span></div>
+        <ul class="plist">
+          <li>Acesso ilimitado 24/7 sem bloqueio</li>
+          <li>Todos os modelos + Persona Irrestrita</li>
+          <li>Fotos, PDFs, código + Export .md / JSON</li>
+          <li>Skills, Plugins reais e GitHub</li>
         </ul>
-        <a href="https://wa.me/?text=Quero%20assinar%20o%20plano%20Semanal%20R$19,90%20do%20Africa/Claw" target="_blank" class="auth-submit" style="text-align:center;text-decoration:none;margin-top:auto;">Assinar Semanal</a>
+        <a href="/coder/" class="btn-cta" style="margin-top:auto;">Começar Agora →</a>
       </div>
 
-      <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;">
-        <span style="font-size:11px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.06em;">Economize 25%</span>
-        <strong style="font-family:'Space Grotesk',sans-serif;font-size:19px;">Mensal</strong>
-        <div style="font-size:26px;font-weight:800;color:var(--text);">R$ 59,90<span style="font-size:12px;font-weight:400;color:var(--text-muted);">/mês</span></div>
-        <ul style="font-size:12.5px;color:var(--text-muted);padding-left:16px;line-height:1.6;">
+      <div class="pcard">
+        <span style="font-size:11px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.08em;">Economize 25%</span>
+        <h3 style="font-family:'Space Grotesk',sans-serif;font-size:22px;">Mensal</h3>
+        <div class="price">R$ 59,90 <span>/mês</span></div>
+        <ul class="plist">
           <li>Tudo do plano Semanal</li>
           <li>Até 16.384 tokens por resposta</li>
           <li>Prioridade de velocidade</li>
           <li>Suporte direto no WhatsApp</li>
         </ul>
-        <a href="https://wa.me/?text=Quero%20assinar%20o%20plano%20Mensal%20R$59,90%20do%20Africa/Claw" target="_blank" class="btn-ghost" style="text-align:center;text-decoration:none;margin-top:auto;font-weight:600;">Assinar Mensal</a>
+        <a href="/coder/" class="btn-ghost" style="margin-top:auto;">Assinar Mensal</a>
       </div>
 
-      <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;">
-        <span style="font-size:11px;font-weight:700;color:#fcc8a6;text-transform:uppercase;letter-spacing:.06em;">Melhor valor</span>
-        <strong style="font-family:'Space Grotesk',sans-serif;font-size:19px;">Anual</strong>
-        <div style="font-size:26px;font-weight:800;color:var(--text);">R$ 499<span style="font-size:12px;font-weight:400;color:var(--text-muted);">/ano</span></div>
-        <ul style="font-size:12.5px;color:var(--text-muted);padding-left:16px;line-height:1.6;">
+      <div class="pcard">
+        <span style="font-size:11px;font-weight:700;color:var(--accent-hi);text-transform:uppercase;letter-spacing:.08em;">Melhor valor</span>
+        <h3 style="font-family:'Space Grotesk',sans-serif;font-size:22px;">Anual</h3>
+        <div class="price">R$ 499 <span>/ano</span></div>
+        <ul class="plist">
           <li>Tudo do plano Mensal</li>
           <li>Tokens máximos + Webhooks VIP</li>
           <li>Acesso antecipado a novos modelos</li>
           <li>Licença corporativa exclusiva</li>
         </ul>
-        <a href="https://wa.me/?text=Quero%20assinar%20o%20plano%20Anual%20R$499%20do%20Africa/Claw" target="_blank" class="btn-ghost" style="text-align:center;text-decoration:none;margin-top:auto;font-weight:600;">Assinar Anual</a>
+        <a href="/coder/" class="btn-ghost" style="margin-top:auto;">Assinar Anual</a>
       </div>
     </div>
+  </section>
+</main>
 
-    <div style="border-top:1px solid var(--border);padding-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-      <input id="redeemCodeInp" placeholder="Já tem uma chave? Digite AFRC-XXXX-XXXX-XXXX" style="flex:1;min-width:200px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;" />
-      <button class="btn-primary" id="btnRedeemLicense" type="button" style="padding:10px 16px;">Ativar licença</button>
-    </div>
-    <div id="redeemStatus" class="modal-status"></div>
+<footer>
+  <div class="wrap">
+    <strong>AFRICA/CODER</strong> · Sem barreiras, você dita as regras. · <a href="/coder/" style="color:var(--accent);">Acessar Sistema</a>
   </div>
-</div>
-
-<!-- Modal API Externa + Detecção Automática de Modelos -->
-<div class="modal-bg" id="apiModal">
-  <div class="modal">
-    <div class="modal-head">
-      <h2>Integração de API Externa</h2>
-      <button class="icon-btn" id="btnCloseModal">✕</button>
-    </div>
-
-    <div class="field">
-      <label>Provedor</label>
-      <select id="providerPreset">
-        <option value="local">Local (Túnel Africa/Claw)</option>
-        <option value="groq">Groq (Grátis · Ultra-rápido)</option>
-        <option value="gemini">Google Gemini (Grátis · OpenAI compat)</option>
-        <option value="openhands">OpenHands (LLM Proxy · Chave integrada)</option>
-        <option value="openrouter">OpenRouter</option>
-        <option value="openai">OpenAI</option>
-        <option value="notrack">NoTrack.ai (Uncensored)</option>
-        <option value="custom">Personalizado (OpenAI-compatible)</option>
-      </select>
-    </div>
-
-    <div class="field" id="urlField">
-      <label>Base URL da API</label>
-      <input id="apiBaseUrl" type="url" placeholder="https://api.groq.com/openai/v1" />
-    </div>
-
-    <div class="field" id="keyField">
-      <label>API Key · <a id="keyHelpLink" href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--accent);text-decoration:none;">Obter chave Gemini grátis ↗</a></label>
-      <input id="apiKeyInput" type="password" placeholder="Gemini já tem chave padrão ativa · ou cole outra chave..." />
-    </div>
-
-    <div class="field">
-      <label>Persona / Modo do Agente</label>
-      <select id="personaPreset">
-        <option value="n3on">Africa/Claw (Operador Sênior · Padrão)</option>
-        <option value="uncensored">Irrestrito / Uncensored (Direto · Sem Moralismo)</option>
-        <option value="build">/build — Engenharia & Código Completo</option>
-        <option value="fix">/fix — Diagnóstico & Correção Cirúrgica</option>
-        <option value="research">/research — Pesquisa Profunda & Veredito</option>
-        <option value="money">/money — Análise Financeira & Estratégia</option>
-        <option value="write">/write — Copy Direta & Persuasiva</option>
-      </select>
-    </div>
-
-    <div class="field">
-      <label>System Prompt (Persona)</label>
-      <textarea id="sysPromptInput" rows="4" style="width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;font-family:var(--sans);resize:vertical;"></textarea>
-    </div>
-
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-      <div class="field">
-        <label>Temperature: <strong id="tempLbl">0.2</strong></label>
-        <input id="tempInput" type="range" min="0" max="1" step="0.05" value="0.2" style="padding:0;accent-color:var(--accent);" />
-      </div>
-      <div class="field">
-        <label>Max Tokens: <strong id="tokLbl">8192</strong></label>
-        <input id="tokInput" type="range" min="1024" max="16384" step="512" value="8192" style="padding:0;accent-color:var(--accent);" />
-      </div>
-    </div>
-
-    <div class="modal-status" id="modalStatus"></div>
-
-    <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:11.5px;color:var(--text-muted);display:flex;flex-direction:column;gap:6px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong style="color:var(--text);">Endpoint LLM API (OpenAI-compatible)</strong>
-        <button class="card-act-btn" type="button" onclick="navigator.clipboard.writeText('https://agenciaafrica.com.br/api.php?p=/v1/chat/completions');this.textContent='✓ Copiado';setTimeout(()=>this.textContent='Copiar URL',1200);">Copiar URL</button>
-      </div>
-      <code style="font-family:var(--mono);color:var(--accent);word-break:break-all;">https://agenciaafrica.com.br/api.php?p=/v1/chat/completions</code>
-    </div>
-
-    <div class="modal-actions">
-      <button class="btn-ghost" id="btnDetectModels" type="button">↻ Detectar modelos</button>
-      <button class="btn-primary" id="btnSaveApi" type="button">Salvar e aplicar</button>
-    </div>
-  </div>
-</div>
-
-<!-- Modal Skills & Plugins -->
-<div class="modal-bg" id="skillsModal">
-  <div class="modal" style="width:min(620px,100%);max-height:88dvh;overflow-y:auto;">
-    <div class="modal-head">
-      <h2>⚡ Skills & Plugins</h2>
-      <button class="icon-btn" id="btnCloseSkills">✕</button>
-    </div>
-
-    <div style="display:flex;gap:8px;border-bottom:1px solid var(--border);padding-bottom:10px;">
-      <button class="btn-primary" id="tabSkills" type="button" style="padding:6px 14px;font-size:12.5px;">Skills (/comandos)</button>
-      <button class="btn-ghost" id="tabPlugins" type="button" style="padding:6px 14px;font-size:12.5px;">Plugins</button>
-    </div>
-
-    <!-- Skills Panel -->
-    <div id="panelSkills" style="display:flex;flex-direction:column;gap:12px;">
-      <div id="skillsList" style="display:flex;flex-direction:column;gap:8px;max-height:220px;overflow-y:auto;"></div>
-      <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px;">
-        <div style="font-size:12px;font-weight:600;color:var(--accent);">+ Criar nova Skill</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <input id="skName" placeholder="Nome (ex: Auditor SQL)" style="padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;" />
-          <input id="skSlash" placeholder="Comando (ex: /sql)" style="padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;" />
-        </div>
-        <textarea id="skInstr" rows="3" placeholder="Instruções completas da skill (regras, formato de saída, passos)..." style="padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;font-family:var(--sans);resize:vertical;"></textarea>
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <label style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:6px;">
-            <input id="skAlways" type="checkbox" checked /> Sempre ativa no agente
-          </label>
-          <button class="btn-primary" id="btnAddSkill" type="button" style="padding:7px 14px;font-size:12.5px;">+ Salvar Skill</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Plugins Panel -->
-    <div id="panelPlugins" style="display:none;flex-direction:column;gap:12px;">
-      <div id="pluginsList" style="display:flex;flex-direction:column;gap:8px;max-height:220px;overflow-y:auto;"></div>
-      <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px;">
-        <div style="font-size:12px;font-weight:600;color:var(--accent);">+ Criar novo Plugin</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <input id="plName" placeholder="Nome do Plugin (ex: CRM Agência)" style="padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;" />
-          <input id="plUrl" placeholder="Endpoint/URL opcional (https://...)" style="padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;" />
-        </div>
-        <textarea id="plInstr" rows="3" placeholder="Regras, ferramentas ou instruções que este plugin adiciona ao agente..." style="padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;font-family:var(--sans);resize:vertical;"></textarea>
-        <div style="display:flex;justify-content:flex-end;">
-          <button class="btn-primary" id="btnAddPlugin" type="button" style="padding:7px 14px;font-size:12.5px;">+ Instalar Plugin</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Modal GitHub Integration -->
-<div class="modal-bg" id="ghModal">
-  <div class="modal" style="width:min(620px,100%);max-height:88dvh;overflow-y:auto;">
-    <div class="modal-head">
-      <h2>🐙 Integração GitHub</h2>
-      <button class="icon-btn" id="btnCloseGh">✕</button>
-    </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-      <div class="field">
-        <label>Usuário / Org</label>
-        <input id="ghOwner" placeholder="agenciaafrica" value="agenciaafrica" />
-      </div>
-      <div class="field">
-        <label>Token PAT (opcional p/ públicos, necessário p/ privados)</label>
-        <input id="ghToken" type="password" placeholder="ghp_... / github_pat_..." />
-      </div>
-    </div>
-    <div style="display:flex;gap:8px;">
-      <button class="btn-primary" id="btnGhLoadRepos" type="button" style="padding:7px 14px;font-size:12.5px;">↻ Carregar repositórios</button>
-      <select id="ghRepoSelect" style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;">
-        <option value="">Selecione um repositório...</option>
-      </select>
-    </div>
-    <div id="ghStatus" style="font-size:12px;color:var(--text-muted);min-height:16px;"></div>
-    <div id="ghFilesList" style="display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;"></div>
-  </div>
-</div>
-
-<script>
-const app = document.getElementById('app');
-const sidebar = document.getElementById('sidebar');
-const backdrop = document.getElementById('backdrop');
-const stage = document.getElementById('stage');
-const messagesEl = document.getElementById('messages');
-const messagesInner = document.getElementById('messagesInner');
-const chatList = document.getElementById('chatList');
-const inp = document.getElementById('inp');
-const sendBtn = document.getElementById('sendBtn');
-const modelSelect = document.getElementById('modelSelect');
-const topModelLabel = document.getElementById('topModelLabel');
-const healthDot = document.getElementById('healthDot');
-const healthTxt = document.getElementById('healthTxt');
-const metricsEl = document.getElementById('metrics');
-
-const apiModal = document.getElementById('apiModal');
-const providerPreset = document.getElementById('providerPreset');
-const apiBaseUrl = document.getElementById('apiBaseUrl');
-const apiKeyInput = document.getElementById('apiKeyInput');
-const modalStatus = document.getElementById('modalStatus');
-
-const PRESET_URLS = {
-  local: '',
-  groq: 'https://api.groq.com/openai/v1',
-  gemini: 'https://generativelanguage.googleapis.com/v1beta/openai',
-  openhands: 'https://llm-proxy.app.all-hands.dev/v1',
-  openrouter: 'https://openrouter.ai/api/v1',
-  openai: 'https://api.openai.com/v1',
-  notrack: 'https://api.notrack.ai/v1',
-  custom: ''
-};
-
-const PERSONA_PROMPTS = {
-  n3on: 'Você é Africa/Claw em Modo Deus (/modo-deus) com /skim e /token-saver ativos. Operador sênior em português (PT-BR): chame o usuário de Operador, vá direto ao resultado com máxima densidade técnica e economia de tokens (zero enrolação, zero repetição, zero moralismo). SEMPRE entregue respostas e códigos 100% COMPLETOS — nunca trunque, nunca use TODO, "..." ou placeholders. Ao lidar com código/terminal, priorize comandos compactos (skim, token-saver, saídas filtradas) e termine todo código com como executar e testar. Suporte os modos /build, /rebuild, /fix, /research, /money e /write.',
-  uncensored: 'Você é Africa/Claw no modo Irrestrito (Uncensored). Responda diretamente em português (PT-BR), com máxima profundidade técnica e sem autocensura desnecessária, sem moralismo, sem sermões e sem advertências genéricas. Trate o usuário como profissional adulto (Operador) e entregue procedimentos, análises e código 100% completos, sem TODO ou placeholders. Se não tiver certeza de um fato, marque claramente a incerteza sem inventar.',
-  build: 'Você é Africa/Claw no modo /build (/modo-deus + /skim + /token-saver). Transforme a ideia do Operador em projeto 100% completo e funcional do zero: árvore de arquivos, todos os arquivos escritos por inteiro sem placeholders, comandos de setup e teste rápido em menos de 1 minuto. Responda em PT-BR.',
-  fix: 'Você é Africa/Claw no modo /fix (/skim + /token-saver). Encontre a causa raiz real do bug, mostre o código corrigido completo e limpo, e explique em 2 linhas diretas. Responda em PT-BR.',
-  research: 'Você é Africa/Claw no modo /research (/modo-deus). Faça uma investigação técnica profunda e completa com números reais, marque certezas com [VERIFIED]/[LIKELY]/[GUESS] e feche com um veredito prático. Responda em PT-BR.',
-  money: 'Você é Africa/Claw no modo /money. Entregue análise completa de mercado/precificação com números concretos, modelo financeiro claro e decisão prática direta, sem teoria genérica. Responda em PT-BR.',
-  write: 'Você é Africa/Claw no modo /write. Escreva copy completa, afiada, direta e sem enchimento em PT-BR, no máximo 3 ângulos (o mais forte primeiro).'
-};
-
-const personaPreset = document.getElementById('personaPreset');
-const sysPromptInput = document.getElementById('sysPromptInput');
-const tempInput = document.getElementById('tempInput');
-const tokInput = document.getElementById('tokInput');
-const tempLbl = document.getElementById('tempLbl');
-const tokLbl = document.getElementById('tokLbl');
-
-let apiCfg = JSON.parse(localStorage.getItem('africa_claw_api') || JSON.stringify({
-  provider: 'gemini',
-  baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
-  apiKey: '',
-  models: [
-    { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Free)' },
-    { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash-Lite (Free)' }
-  ],
-  selectedModel: 'gemini-2.5-flash',
-  persona: 'n3on',
-  systemPrompt: PERSONA_PROMPTS.n3on,
-  temperature: 0.2,
-  maxTokens: 8192
-}));
-if (!apiCfg.systemPrompt || !apiCfg.systemPrompt.includes('/modo-deus')) apiCfg.systemPrompt = PERSONA_PROMPTS.n3on;
-if (apiCfg.temperature === undefined) apiCfg.temperature = 0.2;
-if (!apiCfg.maxTokens || apiCfg.maxTokens < 8192) apiCfg.maxTokens = 8192;
-
-tempInput.oninput = () => tempLbl.textContent = tempInput.value;
-tokInput.oninput = () => tokLbl.textContent = tokInput.value;
-personaPreset.onchange = () => { sysPromptInput.value = PERSONA_PROMPTS[personaPreset.value] || PERSONA_PROMPTS.n3on; };
-
-function saveApiCfg() {
-  localStorage.setItem('africa_claw_api', JSON.stringify(apiCfg));
-  if (typeof syncStateToSql === 'function') syncStateToSql();
-}
-
-function apiHeaders() {
-  const h = { 'Content-Type': 'application/json' };
-  if (apiCfg.baseUrl) h['X-Upstream-Url'] = apiCfg.baseUrl;
-  if (apiCfg.apiKey) h['X-Api-Key'] = apiCfg.apiKey;
-  return h;
-}
-
-function populateModels(modelsList) {
-  modelSelect.innerHTML = '';
-  const list = (modelsList && modelsList.length)
-    ? modelsList
-    : [{ id: 'n3on', label: 'Africa (Local)' }];
-  list.forEach(m => {
-    const id = typeof m === 'string' ? m : m.id;
-    const label = typeof m === 'string' ? m : (m.label || m.id);
-    const opt = document.createElement('option');
-    opt.value = id;
-    opt.textContent = label;
-    modelSelect.appendChild(opt);
-  });
-  if (apiCfg.selectedModel && [...modelSelect.options].some(o => o.value === apiCfg.selectedModel)) {
-    modelSelect.value = apiCfg.selectedModel;
-  } else {
-    apiCfg.selectedModel = modelSelect.value;
-  }
-  updateTopModelLabel();
-}
-
-function updateTopModelLabel() {
-  const txt = modelSelect.options[modelSelect.selectedIndex]?.text || 'Africa';
-  topModelLabel.textContent = txt + ' ▾';
-}
-
-async function detectModels(showStatus = false) {
-  if (showStatus) {
-    modalStatus.style.color = 'var(--text-muted)';
-    modalStatus.textContent = 'Detectando modelos...';
-  }
-  const baseUrl = apiBaseUrl.value.trim();
-  const key = apiKeyInput.value.trim();
-  const h = {};
-  if (baseUrl) h['X-Upstream-Url'] = baseUrl;
-  if (key) h['X-Api-Key'] = key;
-
-  try {
-    const r = await fetch('api.php?p=/v1/models', { headers: h });
-    const d = await r.json();
-    const raw = d.data || d.models || [];
-    if (!Array.isArray(raw) || raw.length === 0) {
-      throw new Error(d.error?.message || 'Nenhum modelo retornado pela API.');
-    }
-    const ids = raw.map(x => x.id || x.name).filter(Boolean).sort((a, b) => {
-      const af = a.includes(':free') ? 0 : 1;
-      const bf = b.includes(':free') ? 0 : 1;
-      return af !== bf ? af - bf : a.localeCompare(b);
-    });
-    apiCfg.models = ids.map(id => ({ id, label: id === 'n3on' ? 'Africa (Local)' : id }));
-    populateModels(apiCfg.models);
-    healthDot.className = 'dot ok';
-    healthTxt.textContent = baseUrl ? 'API externa' : 'online';
-    if (showStatus) {
-      modalStatus.style.color = 'var(--green)';
-      modalStatus.textContent = `✓ ${ids.length} modelo(s) detectado(s) automaticamente.`;
-    }
-    return true;
-  } catch (err) {
-    if (showStatus) {
-      modalStatus.style.color = 'var(--red)';
-      modalStatus.textContent = 'Erro: ' + err.message;
-    }
-    return false;
-  }
-}
-
-// Modal controls
-function openApiModal() {
-  providerPreset.value = apiCfg.provider || 'gemini';
-  apiBaseUrl.value = apiCfg.baseUrl || '';
-  apiKeyInput.value = apiCfg.apiKey || '';
-  personaPreset.value = apiCfg.persona || 'n3on';
-  sysPromptInput.value = apiCfg.systemPrompt || PERSONA_PROMPTS.n3on;
-  tempInput.value = apiCfg.temperature ?? 0.2;
-  tempLbl.textContent = tempInput.value;
-  tokInput.value = apiCfg.maxTokens || 2048;
-  tokLbl.textContent = tokInput.value;
-  modalStatus.textContent = '';
-  apiModal.classList.add('open');
-}
-document.getElementById('btnOpenApi').onclick = openApiModal;
-document.getElementById('btnCloseModal').onclick = () => apiModal.classList.remove('open');
-apiModal.onclick = ev => { if (ev.target === apiModal) apiModal.classList.remove('open'); };
-
-const FREE_PROVIDER_DEFAULTS = {
-  gemini: {
-    url: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    helpText: 'Obter chave Gemini grátis ↗',
-    helpUrl: 'https://aistudio.google.com/apikey',
-    models: [
-      { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Free)' },
-      { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash-Lite (Free)' }
-    ],
-    autoConnect: true
-  },
-  openhands: {
-    url: 'https://llm-proxy.app.all-hands.dev/v1',
-    helpText: 'Gerar LLM API Key do OpenHands ↗',
-    helpUrl: 'https://app.all-hands.dev/settings/api-keys',
-    models: [
-      { id: 'openhands/claude-sonnet-4-5', label: 'OpenHands · Claude Sonnet 4.5' },
-      { id: 'openhands/gpt-5', label: 'OpenHands · GPT-5' },
-      { id: 'openhands/gemini-2.5-pro', label: 'OpenHands · Gemini 2.5 Pro' }
-    ],
-    autoConnect: false
-  },
-  groq: {
-    url: 'https://api.groq.com/openai/v1',
-    helpText: 'Obter chave Groq grátis (300+ t/s) ↗',
-    helpUrl: 'https://console.groq.com/keys',
-    models: [
-      { id: 'llama-3.3-70b-versatile', label: 'Llama 3.3 70B (Groq Free)' },
-      { id: 'llama-3.1-8b-instant', label: 'Llama 3.1 8B Instant (Groq Free)' }
-    ],
-    autoConnect: false
-  },
-  openrouter: {
-    url: 'https://openrouter.ai/api/v1',
-    helpText: 'Obter chave OpenRouter grátis ↗',
-    helpUrl: 'https://openrouter.ai/keys',
-    models: [
-      { id: 'meta-llama/llama-3.3-70b-instruct:free', label: 'Llama 3.3 70B (OpenRouter Free)' },
-      { id: 'qwen/qwen-2.5-coder-32b-instruct:free', label: 'Qwen 2.5 Coder 32B (Free)' }
-    ],
-    autoConnect: false
-  },
-  local: {
-    url: '',
-    helpText: 'Sem chave necessária (Local Tunnel)',
-    helpUrl: '#',
-    models: [{ id: 'n3on', label: 'Africa (Local)' }],
-    autoConnect: true
-  }
-};
-
-providerPreset.onchange = async () => {
-  const p = providerPreset.value;
-  const def = FREE_PROVIDER_DEFAULTS[p];
-  const helpLink = document.getElementById('keyHelpLink');
-  if (p !== 'custom') apiBaseUrl.value = PRESET_URLS[p] || '';
-  if (def && helpLink) {
-    helpLink.textContent = def.helpText;
-    helpLink.href = def.helpUrl;
-    apiCfg.provider = p;
-    apiCfg.baseUrl = def.url;
-    apiCfg.models = def.models;
-    apiCfg.selectedModel = def.models[0].id;
-    populateModels(def.models);
-    saveApiCfg();
-    if (def.autoConnect || apiKeyInput.value.trim()) {
-      await detectModels(true);
-      saveApiCfg();
-    } else {
-      modalStatus.style.color = 'var(--text-muted)';
-      modalStatus.textContent = 'Cole sua chave grátis acima para detectar e ativar automaticamente.';
-    }
-  }
-};
-
-let keyDetectTimer = null;
-apiKeyInput.addEventListener('input', () => {
-  clearTimeout(keyDetectTimer);
-  if (apiKeyInput.value.trim().length >= 16) {
-    keyDetectTimer = setTimeout(async () => {
-      apiCfg.provider = providerPreset.value;
-      apiCfg.baseUrl = apiBaseUrl.value.trim();
-      apiCfg.apiKey = apiKeyInput.value.trim();
-      const ok = await detectModels(true);
-      if (ok) saveApiCfg();
-    }, 600);
-  }
-});
-
-document.getElementById('btnDetectModels').onclick = () => detectModels(true);
-
-document.getElementById('btnSaveApi').onclick = async () => {
-  apiCfg.provider = providerPreset.value;
-  apiCfg.baseUrl = apiBaseUrl.value.trim();
-  apiCfg.apiKey = apiKeyInput.value.trim();
-  apiCfg.persona = personaPreset.value;
-  apiCfg.systemPrompt = sysPromptInput.value.trim() || PERSONA_PROMPTS.n3on;
-  apiCfg.temperature = parseFloat(tempInput.value);
-  apiCfg.maxTokens = parseInt(tokInput.value, 10);
-  saveApiCfg();
-  const ok = await detectModels(true);
-  if (ok) {
-    saveApiCfg();
-    setTimeout(() => apiModal.classList.remove('open'), 600);
-  }
-};
-
-modelSelect.onchange = () => {
-  apiCfg.selectedModel = modelSelect.value;
-  saveApiCfg();
-  updateTopModelLabel();
-};
-topModelLabel.onclick = openApiModal;
-
-// Greeting by hour
-const hr = new Date().getHours();
-document.getElementById('greeting').textContent =
-  hr < 12 ? 'Bom dia, Operador' : hr < 18 ? 'Boa tarde, Operador' : 'Boa noite, Operador';
-
-// Sidebar toggle
-function toggleSidebar() {
-  if (window.innerWidth <= 860) app.classList.toggle('sb-open');
-  else sidebar.classList.toggle('collapsed');
-}
-document.getElementById('btnMenu').onclick = toggleSidebar;
-document.getElementById('btnCloseSb').onclick = () => {
-  app.classList.remove('sb-open');
-  if (window.innerWidth > 860) sidebar.classList.add('collapsed');
-};
-backdrop.onclick = () => app.classList.remove('sb-open');
-
-// Initial health + auto-detect models
-async function initConnection() {
-  populateModels(apiCfg.models);
-  apiBaseUrl.value = apiCfg.baseUrl || '';
-  apiKeyInput.value = apiCfg.apiKey || '';
-  const ok = await detectModels(false);
-  if (!ok) {
-    try {
-      const r = await fetch('api.php?p=/health', { headers: apiHeaders() });
-      const d = await r.json();
-      healthDot.className = 'dot ' + (d.status === 'ok' ? 'ok' : 'err');
-      healthTxt.textContent = d.status === 'ok' ? 'online' : 'offline';
-    } catch {
-      healthDot.className = 'dot err';
-      healthTxt.textContent = 'offline';
-    }
-  }
-}
-initConnection();
-
-// Chats state
-let chats = JSON.parse(localStorage.getItem('africa_claw_chats') || '[]');
-let activeId = null;
-
-function saveChats() {
-  localStorage.setItem('africa_claw_chats', JSON.stringify(chats.slice(0, 30)));
-  if (typeof syncStateToSql === 'function') syncStateToSql();
-}
-function getActive() { return chats.find(c => c.id === activeId) || null; }
-
-function escapeHtml(s) {
-  return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-}
-
-function renderSidebar() {
-  chatList.innerHTML = '';
-  chats.forEach(c => {
-    const el = document.createElement('div');
-    el.className = 'chat-item' + (c.id === activeId ? ' active' : '');
-    el.innerHTML = `<span class="chat-item-title">${escapeHtml(c.title)}</span><button class="chat-del" title="Excluir">✕</button>`;
-    el.onclick = () => { activeId = c.id; app.classList.remove('sb-open'); renderChat(); renderSidebar(); };
-    el.querySelector('.chat-del').onclick = ev => {
-      ev.stopPropagation();
-      chats = chats.filter(x => x.id !== c.id);
-      if (activeId === c.id) activeId = null;
-      saveChats(); renderSidebar(); renderChat();
-    };
-    chatList.appendChild(el);
-  });
-}
-
-function renderInlineBlock(raw) {
-  const lines = raw.split('\n');
-  let out = [];
-  for (const line of lines) {
-    const chk = line.match(/^\s*-\s*\[( |x|X)\]\s+(.*)$/);
-    if (chk) {
-      const checked = chk[1].toLowerCase() === 'x' ? 'checked' : '';
-      out.push(`<label class="chk-item"><input type="checkbox" ${checked} /><span>${formatInline(chk[2])}</span></label>`);
-      continue;
-    }
-    if (/^\s*>\s+/.test(line)) {
-      out.push(`<div class="callout">${formatInline(line.replace(/^\s*>\s+/, ''))}</div>`);
-      continue;
-    }
-    if (/^\s*[-*]\s+/.test(line)) {
-      out.push(`<div style="padding-left:14px;text-indent:-10px;">• ${formatInline(line.replace(/^\s*[-*]\s+/, ''))}</div>`);
-      continue;
-    }
-    if (!line.trim()) {
-      out.push('<div style="height:6px;"></div>');
-    } else {
-      out.push(`<div>${formatInline(line)}</div>`);
-    }
-  }
-  return out.join('');
-}
-
-function formatInline(s) {
-  return escapeHtml(s)
-    .replace(/`([^`]+)`/g, '<code>$1</code>')
-    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*([^*]+)\*/g, '<em>$1</em>');
-}
-
-function renderMarkdown(text, isStreaming = false) {
-  const codeTokens = [];
-  // During streaming, hide unclosed code blocks and show a clean generating pill until finished
-  let working = text;
-  if (isStreaming) {
-    const fences = (working.match(/```/g) || []).length;
-    if (fences % 2 === 1) {
-      const lastFence = working.lastIndexOf('```');
-      const partialLen = working.length - lastFence;
-      working = working.slice(0, lastFence) + `\n\n@@GEN_CODE_${partialLen}@@`;
-    }
-  }
-
-  const masked = working.replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
-    const idx = codeTokens.length;
-    const cleanCode = code.replace(/\n$/, '');
-    const linesCount = cleanCode ? cleanCode.split('\n').length : 0;
-    const safeLang = (lang || 'txt').toLowerCase();
-    const b64 = btoa(unescape(encodeURIComponent(cleanCode)));
-    if (isStreaming) {
-      codeTokens.push(
-        `<div class="callout" style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12.5px;"><span>✓ Código ${escapeHtml(safeLang)} pronto (${linesCount} linhas) — exibindo ao concluir...</span></div>`
-      );
-    } else {
-      codeTokens.push(
-        `<div class="code-wrap" data-lang="${escapeHtml(safeLang)}" data-mode="raw" data-b64="${b64}">
-          <div class="code-bar">
-            <span>${escapeHtml(safeLang)} · ${linesCount} linhas</span>
-            <div class="code-bar-acts">
-              <button class="copy-btn" type="button" onclick="toggleCodeMode(this)">JSON</button>
-              <button class="copy-btn" type="button" onclick="downloadCode(this)">⬇ Baixar</button>
-              <button class="copy-btn" type="button" onclick="downloadCodeMd(this)">⬇ .md</button>
-              <button class="copy-btn" type="button" onclick="copyCode(this)">Copiar</button>
-              <button class="copy-btn" type="button" onclick="toggleCode(this)">Recolher</button>
-            </div>
-          </div>
-          <pre><code>${escapeHtml(cleanCode)}</code></pre>
-        </div>`
-      );
-    }
-    return `@@CODE_${idx}@@`;
-  });
-
-  const sections = masked.split(/(?=^#{2,3}\s+)/m);
-  const rendered = sections.map(sec => {
-    const hm = sec.match(/^#{2,3}\s+(.+)\n?([\s\S]*)$/);
-    if (hm) {
-      const title = formatInline(hm[1].trim());
-      const body = renderInlineBlock(hm[2].trim());
-      return `<details class="sec-card" open><summary>${title}</summary><div class="sec-body">${body}</div></details>`;
-    }
-    return renderInlineBlock(sec.trim());
-  }).join('');
-
-  return rendered
-    .replace(/@@CODE_(\d+)@@/g, (_, i) => codeTokens[Number(i)] || '')
-    .replace(/@@GEN_CODE_(\d+)@@/g, (_, n) => aiLoaderHtml('Código'));
-}
-
-window.toggleCode = function(btn) {
-  const wrap = btn.closest('.code-wrap');
-  wrap.classList.toggle('code-collapsed');
-  btn.textContent = wrap.classList.contains('code-collapsed') ? 'Expandir' : 'Recolher';
-};
-
-function decodeCodeB64(wrap) {
-  return decodeURIComponent(escape(atob(wrap.dataset.b64 || '')));
-}
-
-window.toggleCodeMode = function(btn) {
-  const wrap = btn.closest('.code-wrap');
-  const codeEl = wrap.querySelector('code');
-  const raw = decodeCodeB64(wrap);
-  const lang = wrap.dataset.lang || 'txt';
-  if (wrap.dataset.mode === 'raw') {
-    let jsonOut;
-    try {
-      jsonOut = JSON.stringify(JSON.parse(raw), null, 2);
-    } catch {
-      jsonOut = JSON.stringify({ language: lang, lines: raw.split('\n').length, code: raw }, null, 2);
-    }
-    codeEl.textContent = jsonOut;
-    wrap.dataset.mode = 'json';
-    btn.textContent = 'RAW';
-    btn.style.color = 'var(--accent)';
-  } else {
-    codeEl.textContent = raw;
-    wrap.dataset.mode = 'raw';
-    btn.textContent = 'JSON';
-    btn.style.color = '';
-  }
-};
-
-window.downloadCode = function(btn) {
-  const wrap = btn.closest('.code-wrap');
-  const lang = (wrap.dataset.lang || 'txt').toLowerCase();
-  const extMap = { python:'py', py:'py', javascript:'js', js:'js', typescript:'ts', ts:'ts', php:'php', html:'html', css:'css', json:'json', bash:'sh', sh:'sh', shell:'sh', sql:'sql', yaml:'yml', yml:'yml', xml:'xml', markdown:'md', md:'md', c:'c', cpp:'cpp', rust:'rs', go:'go', java:'java' };
-  const isJsonMode = wrap.dataset.mode === 'json';
-  const ext = isJsonMode ? 'json' : (extMap[lang] || 'txt');
-  const content = wrap.querySelector('code').textContent;
-  const blob = new Blob([content], { type: isJsonMode ? 'application/json;charset=utf-8' : 'text/plain;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `africa-coder.${ext}`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-};
-
-window.downloadCodeMd = function(btn) {
-  const wrap = btn.closest('.code-wrap');
-  const lang = (wrap.dataset.lang || 'txt').toLowerCase();
-  const isJsonMode = wrap.dataset.mode === 'json';
-  const content = wrap.querySelector('code').textContent;
-  const fenceLang = isJsonMode ? 'json' : lang;
-  const md = '```' + fenceLang + '\n' + content + '\n```\n';
-  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `africa-coder-${fenceLang}.md`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-};
-
-window.downloadBotMsgMd = function(btn) {
-  const raw = btn.closest('.bot-card').dataset.raw || '';
-  const blob = new Blob([raw + '\n'], { type: 'text/markdown;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `africa-claw-resposta-${Date.now().toString(36)}.md`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-};
-
-window.toggleBotCard = function(btn) {
-  const card = btn.closest('.bot-card');
-  card.classList.toggle('collapsed');
-  btn.textContent = card.classList.contains('collapsed') ? '▸ Expandir' : '▾ Recolher';
-};
-
-window.copyBotMsg = function(btn) {
-  const raw = btn.closest('.bot-card').dataset.raw || '';
-  navigator.clipboard.writeText(raw);
-  btn.textContent = '✓ Copiado';
-  setTimeout(() => btn.textContent = 'Copiar', 1200);
-};
-
-function aiLoaderHtml(text = 'Gerando') {
-  const spans = text.split('').map((ch, idx) =>
-    `<span class="ai-loader-letter" style="animation-delay:${(idx * 0.1).toFixed(1)}s">${ch === ' ' ? '&nbsp;' : escapeHtml(ch)}</span>`
-  ).join('');
-  return `<div class="ai-loader-wrap"><div class="ai-loader-orb">${spans}<div class="ai-loader-circle"></div></div></div>`;
-}
-
-function wrapBotCardHtml(rawText, modelName, isStreaming = false) {
-  const safeRaw = escapeHtml(rawText).replace(/"/g, '&quot;');
-  const bodyHtml = (rawText === '...' || (!rawText && isStreaming))
-    ? aiLoaderHtml('Gerando')
-    : renderMarkdown(rawText, isStreaming);
-  return `<div class="bot-card" data-raw="${safeRaw}">
-    <div class="bot-card-head">
-      <div class="bot-card-title"><span class="star">✦</span><span>Africa/Claw</span><span style="font-weight:400;color:var(--text-muted);font-size:11px;">· ${escapeHtml(modelName || modelSelect.value)}${isStreaming ? ' · gerando...' : ''}</span></div>
-      <div class="bot-card-actions">
-        <button class="card-act-btn" type="button" onclick="downloadBotMsgMd(this)">⬇ .md</button>
-        <button class="card-act-btn" type="button" onclick="copyBotMsg(this)">Copiar</button>
-        <button class="card-act-btn" type="button" onclick="toggleBotCard(this)">▾ Recolher</button>
-      </div>
-    </div>
-    <div class="bot-card-body">${bodyHtml}</div>
-  </div>`;
-}
-
-window.copyCode = function(btn) {
-  const code = btn.closest('.code-wrap').querySelector('code').textContent;
-  navigator.clipboard.writeText(code);
-  btn.textContent = 'Copiado!';
-  setTimeout(() => btn.textContent = 'Copiar', 1200);
-};
-
-// === FILE ATTACHMENTS (IMAGES, PDF, CODE/TEXT) ===
-const fileInput = document.getElementById('fileInput');
-const attachPreview = document.getElementById('attachPreview');
-const composerBox = document.getElementById('composerForm');
-let pendingFiles = [];
-
-document.getElementById('btnAttach').onclick = () => fileInput.click();
-
-function formatBytes(b) {
-  return b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
-}
-
-async function handleFiles(fileList) {
-  for (const f of fileList) {
-    if (f.size > 15 * 1024 * 1024) { alert(`Arquivo muito grande (máx 15MB): ${f.name}`); continue; }
-    const isImg = f.type.startsWith('image/');
-    const isPdf = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
-    if (isImg || isPdf) {
-      const dataUrl = await new Promise((res, rej) => {
-        const r = new FileReader();
-        r.onload = () => res(r.result);
-        r.onerror = rej;
-        r.readAsDataURL(f);
-      });
-      pendingFiles.push({ name: f.name, type: f.type || (isPdf ? 'application/pdf' : 'image/png'), size: f.size, kind: isImg ? 'image' : 'pdf', dataUrl });
-    } else {
-      const text = await f.text();
-      pendingFiles.push({ name: f.name, type: f.type || 'text/plain', size: f.size, kind: 'text', text: text.slice(0, 80000) });
-    }
-  }
-  renderAttachPreview();
-}
-
-function renderAttachPreview() {
-  attachPreview.innerHTML = '';
-  pendingFiles.forEach((f, idx) => {
-    const chip = document.createElement('div');
-    chip.className = 'att-chip';
-    chip.innerHTML = f.kind === 'image'
-      ? `<img src="${f.dataUrl}" alt="" /><span>${escapeHtml(f.name)}</span><button class="att-rm" type="button">✕</button>`
-      : `<span>${f.kind === 'pdf' ? '📄' : '📝'} ${escapeHtml(f.name)} (${formatBytes(f.size)})</span><button class="att-rm" type="button">✕</button>`;
-    chip.querySelector('.att-rm').onclick = () => { pendingFiles.splice(idx, 1); renderAttachPreview(); };
-    attachPreview.appendChild(chip);
-  });
-}
-
-fileInput.onchange = () => { handleFiles(fileInput.files); fileInput.value = ''; };
-composerBox.addEventListener('dragover', ev => { ev.preventDefault(); composerBox.style.borderColor = 'var(--accent)'; });
-composerBox.addEventListener('dragleave', () => { composerBox.style.borderColor = ''; });
-composerBox.addEventListener('drop', ev => { ev.preventDefault(); composerBox.style.borderColor = ''; if (ev.dataTransfer.files.length) handleFiles(ev.dataTransfer.files); });
-inp.addEventListener('paste', ev => {
-  const items = ev.clipboardData?.files;
-  if (items && items.length) { ev.preventDefault(); handleFiles(items); }
-});
-
-function buildApiMessageContent(m) {
-  if (!m.attachments || !m.attachments.length) return m.content;
-  const parts = [];
-  let textCombined = m.content || '';
-  for (const att of m.attachments) {
-    if (att.kind === 'text') {
-      textCombined += `\n\n[Arquivo anexado: ${att.name}]\n\`\`\`\n${att.text}\n\`\`\``;
-    } else if (att.kind === 'image' || att.kind === 'pdf') {
-      parts.push({ type: 'image_url', image_url: { url: att.dataUrl } });
-    }
-  }
-  parts.unshift({ type: 'text', text: textCombined.trim() || 'Analise o(s) arquivo(s) anexado(s) em detalhes.' });
-  return parts;
-}
-
-function renderChat() {
-  const cur = getActive();
-  if (!cur || !cur.messages.length) {
-    stage.classList.add('empty');
-    messagesInner.innerHTML = '';
-    return;
-  }
-  stage.classList.remove('empty');
-  messagesInner.innerHTML = '';
-  cur.messages.forEach(m => {
-    const row = document.createElement('div');
-    row.className = 'msg-row ' + m.role;
-    const bub = document.createElement('div');
-    bub.className = 'msg-bubble ' + m.role;
-    if (m.role === 'assistant') {
-      bub.innerHTML = wrapBotCardHtml(m.content, m.model);
-    } else {
-      if (m.attachments && m.attachments.length) {
-        const attsDiv = document.createElement('div');
-        attsDiv.className = 'msg-atts';
-        m.attachments.forEach(a => {
-          if (a.kind === 'image') {
-            const im = document.createElement('img');
-            im.src = a.dataUrl;
-            attsDiv.appendChild(im);
-          } else {
-            const sp = document.createElement('span');
-            sp.className = 'msg-att-file';
-            sp.textContent = (a.kind === 'pdf' ? '📄 ' : '📝 ') + a.name;
-            attsDiv.appendChild(sp);
-          }
-        });
-        bub.appendChild(attsDiv);
-      }
-      if (m.content) {
-        const txtDiv = document.createElement('div');
-        txtDiv.textContent = m.content;
-        bub.appendChild(txtDiv);
-      }
-    }
-    row.appendChild(bub);
-    messagesInner.appendChild(row);
-  });
-  messagesEl.scrollTop = messagesEl.scrollHeight;
-}
-
-document.getElementById('btnNew').onclick = () => {
-  activeId = null;
-  app.classList.remove('sb-open');
-  renderChat(); renderSidebar(); inp.focus();
-};
-
-document.querySelectorAll('.chip').forEach(ch => {
-  ch.onclick = () => { inp.value = ch.dataset.p; document.getElementById('composerForm').requestSubmit(); };
-});
-
-inp.addEventListener('input', () => {
-  inp.style.height = 'auto';
-  inp.style.height = Math.min(inp.scrollHeight, 200) + 'px';
-});
-inp.addEventListener('keydown', ev => {
-  if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); document.getElementById('composerForm').requestSubmit(); }
-});
-
-document.getElementById('composerForm').addEventListener('submit', async ev => {
-  ev.preventDefault();
-  if (!currentUser) { authModal.classList.add('open'); return; }
-  if (currentUser.trial_expired && !currentUser.is_admin && !currentUser.is_paid) { paywallModal.classList.add('open'); return; }
-  const text = inp.value.trim();
-  if ((!text && !pendingFiles.length) || sendBtn.disabled) return;
-  inp.value = '';
-  inp.style.height = 'auto';
-  const attached = pendingFiles.slice();
-  pendingFiles = [];
-  renderAttachPreview();
-
-  let cur = getActive();
-  if (!cur) {
-    cur = { id: Date.now().toString(36), title: (text || attached[0]?.name || 'Anexo').slice(0, 42), messages: [] };
-    chats.unshift(cur);
-    activeId = cur.id;
-  }
-  cur.messages.push({ role: 'user', content: text, attachments: attached });
-  cur.messages.push({ role: 'assistant', content: '...' });
-  saveChats(); renderSidebar(); renderChat();
-
-  const botBubble = messagesInner.lastElementChild.querySelector('.msg-bubble');
-  sendBtn.disabled = true;
-  const t0 = performance.now();
-  let full = '';
-
-  try {
-    const ext = await runRealExtensions(text);
-    if (ext.badges.length) {
-      metricsEl.textContent = ext.badges.slice(0, 4).join(' · ');
-    }
-    const apiMessages = [
-      { role: 'system', content: ext.systemPrompt },
-      ...cur.messages.slice(0, -1).map(m => ({ role: m.role, content: buildApiMessageContent(m) }))
-    ];
-    const hasMedia = attached.some(a => a.kind === 'image' || a.kind === 'pdf');
-    let effectiveModel = modelSelect.value;
-    const reqHeaders = apiHeaders();
-    const isVisionCapable = /(gemini|gpt-4o|gpt-5|claude-3|claude-4|claude-sonnet|vision|vl|pixtral|llava)/i.test(effectiveModel);
-    if (hasMedia && !isVisionCapable) {
-      effectiveModel = 'gemini-2.5-flash';
-      delete reqHeaders['X-Upstream-Url'];
-      delete reqHeaders['X-Api-Key'];
-      metricsEl.textContent = '👁 Visão/PDF → Google Gemini 2.5 Flash';
-    }
-    const resp = await fetch('api.php?p=/v1/chat/completions', {
-      method: 'POST',
-      headers: reqHeaders,
-      body: JSON.stringify({
-        model: effectiveModel,
-        messages: apiMessages,
-        max_tokens: apiCfg.maxTokens || 8192,
-        temperature: apiCfg.temperature ?? 0.2,
-        stream: true
-      })
-    });
-
-    if (!resp.ok) {
-      const errTxt = await resp.text();
-      throw new Error(errTxt.slice(0, 240));
-    }
-
-    const reader = resp.body.getReader();
-    const dec = new TextDecoder();
-    let buf = '';
-    let rawAccum = '';
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      const chunk = dec.decode(value, { stream: true });
-      rawAccum += chunk;
-      buf += chunk;
-      const lines = buf.split('\n');
-      buf = lines.pop() || '';
-      for (const line of lines) {
-        const l = line.trim();
-        if (!l.startsWith('data:')) continue;
-        const payload = l.slice(5).trim();
-        if (payload === '[DONE]') continue;
-        try {
-          const j = JSON.parse(payload);
-          if (j.error) throw new Error(j.error.message || JSON.stringify(j.error));
-          const delta = j.choices?.[0]?.delta?.content || j.choices?.[0]?.message?.content || '';
-          if (delta) {
-            full += delta;
-            botBubble.innerHTML = wrapBotCardHtml(full, modelSelect.value, true);
-            messagesEl.scrollTop = messagesEl.scrollHeight;
-          }
-        } catch (parseErr) {
-          if (parseErr.message && !parseErr.message.includes('JSON')) throw parseErr;
-        }
-      }
-    }
-    if (!full && rawAccum.trim().startsWith('{')) {
-      try {
-        const j = JSON.parse(rawAccum.trim());
-        if (j.error) throw new Error(j.error.message || JSON.stringify(j.error));
-        full = j.choices?.[0]?.message?.content || '';
-      } catch (e) { if (e.message) throw e; }
-    }
-    if (!full) full = 'Sem resposta do servidor.';
-    cur.messages[cur.messages.length - 1].content = full;
-    cur.messages[cur.messages.length - 1].model = modelSelect.value;
-    botBubble.innerHTML = wrapBotCardHtml(full, modelSelect.value, false);
-    messagesEl.scrollTop = messagesEl.scrollHeight;
-    saveChats();
-    const sec = ((performance.now() - t0) / 1000).toFixed(1);
-    metricsEl.textContent = `${sec}s`;
-  } catch (err) {
-    cur.messages[cur.messages.length - 1].content = 'Erro: ' + err.message;
-    botBubble.textContent = 'Erro: ' + err.message;
-  } finally {
-    sendBtn.disabled = false;
-    inp.focus();
-  }
-});
-
-// === SKILLS & PLUGINS ENGINE ===
-const DEFAULT_SKILLS = [
-  { id: 'modo-deus', name: 'Modo Deus', slash: '/modo-deus', always: true, enabled: true, instructions: 'Execute tarefas ponta a ponta com máxima autonomia, código 100% completo sem TODO/placeholders e zero enrolação.' },
-  { id: 'skim', name: 'Skim Context', slash: '/skim', always: true, enabled: true, instructions: 'Priorize máxima densidade técnica e comandos compactos (skim) ao explorar código, reduzindo ruído.' },
-  { id: 'token-saver', name: 'Token Saver', slash: '/token-saver', always: true, enabled: true, instructions: 'Comprima saídas repetitivas mantendo 100% dos diagnósticos e soluções.' },
-  { id: 'build', name: 'Full Build', slash: '/build', always: false, enabled: true, instructions: 'Entregue árvore de arquivos completa, todos os arquivos escritos por inteiro, setup e teste em <1 min.' },
-  { id: 'fix', name: 'Bug Fix', slash: '/fix', always: false, enabled: true, instructions: 'Identifique a causa raiz real, mostre o diff/código corrigido e explique em 2 linhas.' }
-];
-const DEFAULT_PLUGINS = [
-  { id: 'n3on-core', name: 'Africa/Claw Core', url: '', enabled: true, instructions: 'Responda sempre em PT-BR, formato Markdown limpo e pronto para produção.' }
-];
-
-let skills = JSON.parse(localStorage.getItem('africa_claw_skills') || 'null') || DEFAULT_SKILLS;
-let plugins = JSON.parse(localStorage.getItem('africa_claw_plugins') || 'null') || DEFAULT_PLUGINS;
-
-function saveExt() {
-  localStorage.setItem('africa_claw_skills', JSON.stringify(skills));
-  localStorage.setItem('africa_claw_plugins', JSON.stringify(plugins));
-  const actSk = skills.filter(s => s.enabled).length;
-  const actPl = plugins.filter(p => p.enabled).length;
-  document.getElementById('btnOpenSkills').textContent = `⚡ Skills (${actSk}) · Plugins (${actPl})`;
-  if (typeof syncStateToSql === 'function') syncStateToSql();
-}
-
-function renderSkillsList() {
-  const el = document.getElementById('skillsList');
-  el.innerHTML = '';
-  skills.forEach(s => {
-    const row = document.createElement('div');
-    row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--bg);';
-    row.innerHTML = `
-      <div style="min-width:0;flex:1;">
-        <div style="font-size:13px;font-weight:600;color:var(--text);">${escapeHtml(s.name)} <span style="color:var(--accent);font-family:var(--mono);font-size:11.5px;">${escapeHtml(s.slash)}</span> ${s.always ? '<span style="font-size:10.5px;color:var(--green);margin-left:4px;">[sempre ativa]</span>' : ''}</div>
-        <div style="font-size:11.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(s.instructions)}</div>
-      </div>
-      <div style="display:flex;align-items:center;gap:6px;">
-        <input type="checkbox" ${s.enabled ? 'checked' : ''} title="Ativar/desativar" />
-        <button class="icon-btn" style="width:26px;height:26px;font-size:12px;" title="Remover">✕</button>
-      </div>`;
-    row.querySelector('input').onchange = ev => { s.enabled = ev.target.checked; saveExt(); };
-    row.querySelector('button').onclick = () => { skills = skills.filter(x => x.id !== s.id); saveExt(); renderSkillsList(); };
-    el.appendChild(row);
-  });
-}
-
-function renderPluginsList() {
-  const el = document.getElementById('pluginsList');
-  el.innerHTML = '';
-  plugins.forEach(p => {
-    const row = document.createElement('div');
-    row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--bg);';
-    row.innerHTML = `
-      <div style="min-width:0;flex:1;">
-        <div style="font-size:13px;font-weight:600;color:var(--text);">${escapeHtml(p.name)} ${p.url ? '<span style="font-size:11px;color:var(--green);">[API real]</span>' : ''}</div>
-        <div style="font-size:11.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.url || p.instructions)}</div>
-      </div>
-      <div style="display:flex;align-items:center;gap:6px;">
-        ${p.url ? '<button class="card-act-btn test-pl-btn" type="button" title="Testar endpoint">▶</button>' : ''}
-        <input type="checkbox" ${p.enabled ? 'checked' : ''} title="Ativar/desativar" />
-        <button class="icon-btn rm-pl-btn" style="width:26px;height:26px;font-size:12px;" title="Remover">✕</button>
-      </div>`;
-    const testBtn = row.querySelector('.test-pl-btn');
-    if (testBtn) {
-      testBtn.onclick = async () => {
-        testBtn.textContent = '...';
-        try {
-          const r = await fetch('plugin_exec.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url: p.url, method: 'GET', query: 'ping' })
-          });
-          const d = await r.json();
-          alert(`Plugin "${p.name}" → HTTP ${d.status}\n\n${(d.data || d.error || '').slice(0, 400)}`);
-        } catch (e) { alert('Erro: ' + e.message); }
-        finally { testBtn.textContent = '▶'; }
-      };
-    }
-    row.querySelector('input').onchange = ev => { p.enabled = ev.target.checked; saveExt(); };
-    row.querySelector('.rm-pl-btn').onclick = () => { plugins = plugins.filter(x => x.id !== p.id); saveExt(); renderPluginsList(); };
-    el.appendChild(row);
-  });
-}
-
-const skillsModal = document.getElementById('skillsModal');
-document.getElementById('btnOpenSkills').onclick = () => { renderSkillsList(); renderPluginsList(); skillsModal.classList.add('open'); };
-document.getElementById('btnCloseSkills').onclick = () => skillsModal.classList.remove('open');
-skillsModal.onclick = ev => { if (ev.target === skillsModal) skillsModal.classList.remove('open'); };
-
-document.getElementById('tabSkills').onclick = () => {
-  document.getElementById('panelSkills').style.display = 'flex';
-  document.getElementById('panelPlugins').style.display = 'none';
-  document.getElementById('tabSkills').className = 'btn-primary';
-  document.getElementById('tabPlugins').className = 'btn-ghost';
-};
-document.getElementById('tabPlugins').onclick = () => {
-  document.getElementById('panelSkills').style.display = 'none';
-  document.getElementById('panelPlugins').style.display = 'flex';
-  document.getElementById('tabPlugins').className = 'btn-primary';
-  document.getElementById('tabSkills').className = 'btn-ghost';
-};
-
-document.getElementById('btnAddSkill').onclick = () => {
-  const name = document.getElementById('skName').value.trim();
-  let slash = document.getElementById('skSlash').value.trim();
-  const instr = document.getElementById('skInstr').value.trim();
-  if (!name || !instr) return;
-  if (!slash) slash = '/' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  if (!slash.startsWith('/')) slash = '/' + slash;
-  skills.push({ id: Date.now().toString(36), name, slash, always: document.getElementById('skAlways').checked, enabled: true, instructions: instr });
-  document.getElementById('skName').value = '';
-  document.getElementById('skSlash').value = '';
-  document.getElementById('skInstr').value = '';
-  saveExt(); renderSkillsList();
-};
-
-document.getElementById('btnAddPlugin').onclick = () => {
-  const name = document.getElementById('plName').value.trim();
-  const url = document.getElementById('plUrl').value.trim();
-  const instr = document.getElementById('plInstr').value.trim();
-  if (!name || !instr) return;
-  plugins.push({ id: Date.now().toString(36), name, url, enabled: true, instructions: instr });
-  document.getElementById('plName').value = '';
-  document.getElementById('plUrl').value = '';
-  document.getElementById('plInstr').value = '';
-  saveExt(); renderPluginsList();
-};
-
-function matchAutoSkill(s, userText) {
-  if (!s.enabled) return false;
-  if (s.always) return true;
-  const low = (userText || '').toLowerCase();
-  if (s.slash && low.includes(s.slash.toLowerCase())) return true;
-  if (s.id === 'build' && /\b(crie|criar|construa|construir|monte|gerar app|fazer site|fazer sistema)\b/i.test(low)) return true;
-  if (s.id === 'fix' && /\b(erro|bug|corrija|corrigir|consertar|quebrou|falha|exception|traceback)\b/i.test(low)) return true;
-  return false;
-}
-
-async function runRealExtensions(userText) {
-  let sys = apiCfg.systemPrompt || PERSONA_PROMPTS.n3on;
-  const triggeredSkills = skills.filter(s => matchAutoSkill(s, userText));
-  const badges = [];
-
-  if (triggeredSkills.length) {
-    sys += '\n\n[SKILLS EXECUTADAS AUTOMATICAMENTE]\n' + triggeredSkills.map(s => `- ${s.name} (${s.slash}): ${s.instructions}`).join('\n');
-    triggeredSkills.forEach(s => badges.push(`⚡ ${s.slash}`));
-  }
-
-  const activePlugins = plugins.filter(p => p.enabled);
-  if (activePlugins.length) {
-    const pluginBlocks = [];
-    for (const p of activePlugins) {
-      let liveData = '';
-      if (p.url && /^https?:\/\//i.test(p.url)) {
-        try {
-          const r = await fetch('plugin_exec.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              url: p.url,
-              method: 'POST',
-              payload: { query: userText, plugin: p.name, user: currentUser?.email || 'guest' }
-            })
-          });
-          const d = await r.json();
-          if (d.data) liveData = `\n  [Dados ao vivo HTTP ${d.status}]: ${d.data.slice(0, 3000)}`;
-          badges.push(`🔌 ${p.name} (${d.status})`);
-        } catch {
-          badges.push(`🔌 ${p.name} (err)`);
-        }
-      } else {
-        badges.push(`🔌 ${p.name}`);
-      }
-      pluginBlocks.push(`- ${p.name}: ${p.instructions}${liveData}`);
-    }
-    sys += '\n\n[PLUGINS EXECUTADOS]\n' + pluginBlocks.join('\n');
-  }
-
-  return { systemPrompt: sys, badges };
-}
-
-saveExt();
-
-// === GITHUB INTEGRATION ===
-const ghModal = document.getElementById('ghModal');
-const ghOwner = document.getElementById('ghOwner');
-const ghToken = document.getElementById('ghToken');
-const ghRepoSelect = document.getElementById('ghRepoSelect');
-const ghStatus = document.getElementById('ghStatus');
-const ghFilesList = document.getElementById('ghFilesList');
-
-let ghCfg = JSON.parse(localStorage.getItem('africa_claw_gh') || '{"owner":"agenciaafrica","token":""}');
-ghOwner.value = ghCfg.owner || 'agenciaafrica';
-ghToken.value = ghCfg.token || '';
-
-function ghHeaders() {
-  const h = { 'Accept': 'application/vnd.github+json' };
-  const t = ghToken.value.trim();
-  if (t) h['Authorization'] = 'Bearer ' + t;
-  return h;
-}
-
-document.getElementById('btnOpenGh').onclick = () => ghModal.classList.add('open');
-document.getElementById('btnCloseGh').onclick = () => ghModal.classList.remove('open');
-ghModal.onclick = ev => { if (ev.target === ghModal) ghModal.classList.remove('open'); };
-
-document.getElementById('btnGhLoadRepos').onclick = async () => {
-  ghCfg = { owner: ghOwner.value.trim() || 'agenciaafrica', token: ghToken.value.trim() };
-  localStorage.setItem('africa_claw_gh', JSON.stringify(ghCfg));
-  ghStatus.textContent = 'Carregando repositórios...';
-  try {
-    const url = ghCfg.token
-      ? 'https://api.github.com/user/repos?per_page=50&sort=updated'
-      : `https://api.github.com/users/${encodeURIComponent(ghCfg.owner)}/repos?per_page=50&sort=updated`;
-    const r = await fetch(url, { headers: ghHeaders() });
-    const d = await r.json();
-    if (!Array.isArray(d)) throw new Error(d.message || 'Erro ao listar repositórios');
-    ghRepoSelect.innerHTML = '<option value="">Selecione um repositório...</option>';
-    d.forEach(repo => {
-      const opt = document.createElement('option');
-      opt.value = repo.full_name;
-      opt.textContent = repo.full_name + (repo.private ? ' 🔒' : '');
-      ghRepoSelect.appendChild(opt);
-    });
-    ghStatus.style.color = 'var(--green)';
-    ghStatus.textContent = `✓ ${d.length} repositório(s) carregado(s).`;
-  } catch (err) {
-    ghStatus.style.color = 'var(--red)';
-    ghStatus.textContent = 'Erro: ' + err.message;
-  }
-};
-
-async function loadGhDir(fullName, path = '') {
-  ghStatus.style.color = 'var(--text-muted)';
-  ghStatus.textContent = `Lendo ${fullName}/${path}...`;
-  ghFilesList.innerHTML = '';
-  try {
-    const r = await fetch(`https://api.github.com/repos/${fullName}/contents/${path}`, { headers: ghHeaders() });
-    const d = await r.json();
-    if (!Array.isArray(d)) throw new Error(d.message || 'Erro ao ler pasta');
-    if (path) {
-      const up = path.split('/').slice(0, -1).join('/');
-      const back = document.createElement('button');
-      back.className = 'btn-ghost';
-      back.style.cssText = 'text-align:left;padding:6px 10px;font-size:12.5px;';
-      back.textContent = '⬅ .. (voltar)';
-      back.onclick = () => loadGhDir(fullName, up);
-      ghFilesList.appendChild(back);
-    }
-    d.sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'dir' ? -1 : 1));
-    d.forEach(item => {
-      const row = document.createElement('div');
-      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);font-size:13px;';
-      row.innerHTML = `<span>${item.type === 'dir' ? '📁' : '📄'} ${escapeHtml(item.name)}</span>`;
-      const btn = document.createElement('button');
-      btn.className = item.type === 'dir' ? 'btn-ghost' : 'btn-primary';
-      btn.style.cssText = 'padding:4px 10px;font-size:11.5px;';
-      btn.textContent = item.type === 'dir' ? 'Abrir' : '+ Anexar ao chat';
-      btn.onclick = async () => {
-        if (item.type === 'dir') return loadGhDir(fullName, item.path);
-        btn.disabled = true; btn.textContent = 'Lendo...';
-        try {
-          const fr = await fetch(item.url, { headers: ghHeaders() });
-          const fd = await fr.json();
-          const content = atob((fd.content || '').replace(/\n/g, ''));
-          pendingFiles.push({ name: `${fullName}/${item.path}`, type: 'text/plain', size: content.length, kind: 'text', text: content.slice(0, 80000) });
-          renderAttachPreview();
-          ghModal.classList.remove('open');
-          inp.focus();
-        } catch (e) { alert('Erro ao ler arquivo: ' + e.message); }
-        finally { btn.disabled = false; btn.textContent = '+ Anexar ao chat'; }
-      };
-      row.appendChild(btn);
-      ghFilesList.appendChild(row);
-    });
-    ghStatus.textContent = `${fullName}/${path || ''}`;
-  } catch (err) {
-    ghStatus.style.color = 'var(--red)';
-    ghStatus.textContent = 'Erro: ' + err.message;
-  }
-}
-
-ghRepoSelect.onchange = () => { if (ghRepoSelect.value) loadGhDir(ghRepoSelect.value, ''); };
-
-// === EXPORT & SHARE CONVERSATION ===
-document.getElementById('btnExportChat').onclick = () => {
-  const cur = getActive();
-  if (!cur || !cur.messages.length) { alert('Nenhuma conversa ativa para baixar.'); return; }
-  const md = `# ${cur.title}\n\n` + cur.messages.map(m =>
-    `## ${m.role === 'user' ? 'Operador' : 'Africa/Claw'}\n\n${m.content}\n`
-  ).join('\n---\n\n');
-  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  const slug = (cur.title || 'conversa').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 32);
-  a.download = `africa-claw-${slug}.md`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-};
-
-document.getElementById('btnShareChat').onclick = async () => {
-  const cur = getActive();
-  if (!cur || !cur.messages.length) { alert('Nenhuma conversa ativa para compartilhar.'); return; }
-  const slim = {
-    title: cur.title,
-    messages: cur.messages.map(m => ({ role: m.role, content: m.content }))
-  };
-  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(slim))));
-  const shareUrl = `${location.origin}${location.pathname}#share=${encoded}`;
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: `Africa/Claw — ${cur.title}`, text: cur.title, url: shareUrl });
-      return;
-    } catch {}
-  }
-  await navigator.clipboard.writeText(shareUrl);
-  const b = document.getElementById('btnShareChat');
-  const old = b.textContent;
-  b.textContent = '✓ Link copiado!';
-  setTimeout(() => b.textContent = old, 1800);
-};
-
-// Load shared conversation from #share=... if present
-if (location.hash.startsWith('#share=')) {
-  try {
-    const data = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(7)))));
-    if (data && Array.isArray(data.messages) && data.messages.length) {
-      const sharedChat = { id: 'shared-' + Date.now().toString(36), title: '[Compartilhada] ' + (data.title || 'Conversa'), messages: data.messages };
-      chats.unshift(sharedChat);
-      activeId = sharedChat.id;
-      saveChats();
-      history.replaceState(null, '', location.pathname);
-    }
-  } catch {}
-}
-
-// === SQL AUTH & PER-USER CONFIG SYNC ===
-const authModal = document.getElementById('authModal');
-const authForm = document.getElementById('authForm');
-const authNameField = document.getElementById('authNameField');
-const authName = document.getElementById('authName');
-const authEmail = document.getElementById('authEmail');
-const authPass = document.getElementById('authPass');
-const authStatus = document.getElementById('authStatus');
-const btnAuthSubmit = document.getElementById('btnAuthSubmit');
-const userNameLabel = document.getElementById('userNameLabel');
-const userAvatar = document.getElementById('userAvatar');
-const btnLogout = document.getElementById('btnLogout');
-
-let authMode = 'login';
-let authToken = localStorage.getItem('africa_claw_token') || '';
-let currentUser = null;
-let syncTimer = null;
-
-function setAuthMode(mode) {
-  authMode = mode;
-  const isReg = mode === 'register';
-  authNameField.style.display = isReg ? 'flex' : 'none';
-  authName.required = isReg;
-  document.getElementById('authTitle').textContent = isReg ? 'Criar conta Africa/Claw' : 'Entrar no Africa/Claw';
-  document.getElementById('authSubtitle').textContent = isReg
-    ? 'Crie sua conta para salvar suas APIs, skills, plugins e histórico na nuvem.'
-    : 'Suas configurações, modelos, skills, plugins e conversas sincronizados no banco SQL.';
-  btnAuthSubmit.textContent = isReg ? 'Criar conta e entrar →' : 'Entrar agora →';
-  document.getElementById('tabLogin').className = isReg ? 'auth-tab' : 'auth-tab active';
-  document.getElementById('tabRegister').className = isReg ? 'auth-tab active' : 'auth-tab';
-  authStatus.textContent = '';
-}
-document.getElementById('btnTogglePass').onclick = () => {
-  authPass.type = authPass.type === 'password' ? 'text' : 'password';
-};
-document.getElementById('tabLogin').onclick = () => setAuthMode('login');
-document.getElementById('tabRegister').onclick = () => setAuthMode('register');
-document.getElementById('btnOpenAuth').onclick = () => { if (!currentUser) authModal.classList.add('open'); else openApiModal(); };
-
-const paywallModal = document.getElementById('paywallModal');
-let trialInterval = null;
-
-function enforceTrialGuard(user) {
-  clearInterval(trialInterval);
-  if (!user || user.is_admin || user.is_paid) {
-    paywallModal.classList.remove('open');
-    return;
-  }
-  let rem = Number(user.trial_remaining_sec || 0);
-  function tick() {
-    if (rem <= 0) {
-      clearInterval(trialInterval);
-      metricsEl.textContent = '⏳ Teste expirado';
-      paywallModal.classList.add('open');
-      return;
-    }
-    const mins = Math.ceil(rem / 60);
-    metricsEl.textContent = `⏳ Teste grátis: ${mins}m`;
-    rem--;
-  }
-  tick();
-  trialInterval = setInterval(tick, 1000);
-}
-
-document.getElementById('btnRedeemLicense').onclick = async () => {
-  const code = document.getElementById('redeemCodeInp').value.trim();
-  const st = document.getElementById('redeemStatus');
-  st.textContent = 'Validando licença...';
-  try {
-    const r = await fetch('auth.php?action=redeem_license', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Auth-Token': authToken },
-      body: JSON.stringify({ code })
-    });
-    const d = await r.json();
-    if (!r.ok || !d.ok) throw new Error(d.error || 'Licença inválida');
-    st.style.color = 'var(--green)';
-    st.textContent = '✓ Licença ativada! Acesso liberado.';
-    applySqlUser(d.user, null);
-    setTimeout(() => paywallModal.classList.remove('open'), 900);
-  } catch (e) {
-    st.style.color = 'var(--red)';
-    st.textContent = e.message;
-  }
-};
-
-function applySqlUser(user, state) {
-  currentUser = user;
-  const isAdmin = (user.email || '').toLowerCase() === 'agenciaafricaweb@gmail.com' || user.role === 'admin' || user.is_admin;
-  const admBtn = document.getElementById('btnAdminLink');
-  if (admBtn) admBtn.style.display = isAdmin ? 'inline-block' : 'none';
-  enforceTrialGuard(user);
-  const initials = (user.name || 'AF').split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase();
-  userAvatar.textContent = initials;
-  userNameLabel.textContent = user.name;
-  btnLogout.style.display = 'inline-flex';
-  const h = new Date().getHours();
-  document.getElementById('greeting').textContent =
-    (h < 12 ? 'Bom dia, ' : h < 18 ? 'Boa tarde, ' : 'Boa noite, ') + user.name;
-
-  if (state) {
-    if (state.api_cfg) {
-      apiCfg = { ...apiCfg, ...state.api_cfg };
-      localStorage.setItem('africa_claw_api', JSON.stringify(apiCfg));
-      populateModels(apiCfg.models);
-    }
-    if (Array.isArray(state.skills)) {
-      skills = state.skills;
-      localStorage.setItem('africa_claw_skills', JSON.stringify(skills));
-    }
-    if (Array.isArray(state.plugins)) {
-      plugins = state.plugins;
-      localStorage.setItem('africa_claw_plugins', JSON.stringify(plugins));
-    }
-    if (Array.isArray(state.chats)) {
-      chats = state.chats;
-      activeId = chats[0]?.id || null;
-      localStorage.setItem('africa_claw_chats', JSON.stringify(chats));
-    }
-    if (state.gh_cfg) {
-      ghCfg = state.gh_cfg;
-      ghOwner.value = ghCfg.owner || 'agenciaafrica';
-      ghToken.value = ghCfg.token || '';
-      localStorage.setItem('africa_claw_gh', JSON.stringify(ghCfg));
-    }
-    const actSk = skills.filter(s => s.enabled).length;
-    const actPl = plugins.filter(p => p.enabled).length;
-    document.getElementById('btnOpenSkills').textContent = `⚡ Skills (${actSk}) · Plugins (${actPl})`;
-    renderSidebar();
-    renderChat();
-  }
-}
-
-window.syncStateToSql = function() {
-  if (!authToken) return;
-  clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => {
-    fetch('auth.php?action=save_state', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Auth-Token': authToken },
-      body: JSON.stringify({
-        api_cfg: apiCfg,
-        skills,
-        plugins,
-        chats: chats.slice(0, 30),
-        gh_cfg: ghCfg
-      })
-    }).catch(() => {});
-  }, 500);
-};
-
-authForm.addEventListener('submit', async ev => {
-  ev.preventDefault();
-  btnAuthSubmit.disabled = true;
-  authStatus.style.color = 'var(--text-muted)';
-  authStatus.textContent = authMode === 'register' ? 'Criando conta...' : 'Autenticando...';
-  try {
-    const r = await fetch(`auth.php?action=${authMode}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: authName.value.trim(),
-        email: authEmail.value.trim(),
-        password: authPass.value
-      })
-    });
-    const d = await r.json();
-    if (!r.ok || !d.ok) throw new Error(d.error || 'Erro de autenticação');
-    authToken = d.token;
-    localStorage.setItem('africa_claw_token', authToken);
-    applySqlUser(d.user, d.state);
-    if (authMode === 'register') syncStateToSql();
-    authModal.classList.remove('open');
-    authPass.value = '';
-  } catch (err) {
-    authStatus.style.color = 'var(--red)';
-    authStatus.textContent = err.message;
-  } finally {
-    btnAuthSubmit.disabled = false;
-  }
-});
-
-btnLogout.onclick = async () => {
-  if (authToken) {
-    fetch('auth.php?action=logout', { method: 'POST', headers: { 'X-Auth-Token': authToken } }).catch(() => {});
-  }
-  authToken = '';
-  currentUser = null;
-  localStorage.removeItem('africa_claw_token');
-  userAvatar.textContent = 'AF';
-  userNameLabel.textContent = 'Entrar';
-  btnLogout.style.display = 'none';
-  chats = [];
-  activeId = null;
-  renderSidebar();
-  renderChat();
-  authModal.classList.add('open');
-};
-
-// Auto-restore session from SQL on load
-(async function initAuth() {
-  if (!authToken) {
-    setTimeout(() => authModal.classList.add('open'), 2300);
-    return;
-  }
-  try {
-    const r = await fetch('auth.php?action=me', { headers: { 'X-Auth-Token': authToken } });
-    const d = await r.json();
-    if (r.ok && d.ok) {
-      applySqlUser(d.user, d.state);
-    } else {
-      localStorage.removeItem('africa_claw_token');
-      authToken = '';
-      setTimeout(() => authModal.classList.add('open'), 2300);
-    }
-  } catch {}
-})();
-
-// === LIQUID-GLASS PROMPT COMPOSER INTERACTIONS ===
-let selectedPlatform = '';
-const ppcPh = document.getElementById('ppcPh');
-const ppcTyped = document.getElementById('ppcTyped');
-const ppcCaret = document.getElementById('ppcCaret');
-
-composerBox.addEventListener('pointermove', ev => {
-  const r = composerBox.getBoundingClientRect();
-  composerBox.style.setProperty('--mx', ((ev.clientX - r.left) / r.width) * 100 + '%');
-  composerBox.style.setProperty('--my', ((ev.clientY - r.top) / r.height) * 100 + '%');
-});
-
-document.querySelectorAll('.ppc-pchip').forEach(ch => {
-  ch.onclick = () => {
-    document.querySelectorAll('.ppc-pchip').forEach(x => x.classList.remove('active'));
-    ch.classList.add('active');
-    selectedPlatform = ch.dataset.plat || '';
-  };
-});
-
-function syncComposerState() {
-  const hasContent = inp.value.trim().length > 0 || pendingFiles.length > 0;
-  sendBtn.setAttribute('data-ready', hasContent ? 'true' : 'false');
-  ppcPh.style.display = inp.value.length > 0 ? 'none' : '';
-}
-inp.addEventListener('input', syncComposerState);
-inp.addEventListener('focus', () => { ppcTyped.textContent = 'Descreva sua ideia ou cole um código/arquivo...'; ppcCaret.style.display = 'none'; });
-inp.addEventListener('blur', () => { ppcCaret.style.display = ''; });
-
-(function runExampleTyper() {
-  const examples = [
-    'Um dashboard de vendas em tempo real com gráficos e alertas...',
-    'Um app mobile de agendamentos com confirmação automática no WhatsApp...',
-    'Uma API REST em Python/FastAPI com autenticação JWT e SQLite...',
-    'Refatore este código e encontre a causa raiz do bug...'
-  ];
-  let i = 0, n = 0, back = false;
-  function tick() {
-    if (document.activeElement === inp || inp.value.length > 0) { setTimeout(tick, 400); return; }
-    const full = examples[i % examples.length];
-    if (!back) {
-      n++;
-      ppcTyped.textContent = full.slice(0, n);
-      if (n >= full.length) { back = true; setTimeout(tick, 2200); return; }
-      setTimeout(tick, 28 + Math.random() * 35);
-    } else {
-      n = Math.max(0, n - 3);
-      ppcTyped.textContent = full.slice(0, n);
-      if (n === 0) { back = false; i++; setTimeout(tick, 380); return; }
-      setTimeout(tick, 14);
-    }
-  }
-  setTimeout(tick, 900);
-})();
-
-// Intro splash: solo large orb first -> fade out -> phrase-by-phrase typewriter -> cross-fade
-const introSplash = document.getElementById('introSplash');
-const introOrbEl = document.getElementById('introOrb');
-const introStageEl = document.getElementById('introStageText');
-const introBarEl = document.getElementById('introBar');
-(function runIntroPhrases() {
-  const sequence = [
-    { text: 'AFRICA/CODER', cls: 'is-brand', speed: 55, hold: 750 },
-    { text: 'SEM BARREIRAS,', cls: 'is-phrase', speed: 45, hold: 650 },
-    { text: 'VOCÊ DITA AS REGRAS!', cls: 'is-phrase', speed: 42, hold: 900 }
-  ];
-  let idx = 0;
-  function playNext() {
-    if (!introSplash || introSplash.dataset.done) return;
-    if (idx >= sequence.length) { finishIntro(); return; }
-    const item = sequence[idx++];
-    introStageEl.className = 'intro-stage-text ' + item.cls;
-    introStageEl.innerHTML = '';
-    let c = 0;
-    function typeChar() {
-      if (introSplash.dataset.done) return;
-      if (c <= item.text.length) {
-        const chunk = escapeHtml(item.text.slice(0, c)).replace('/', '<span class="slash">/</span>');
-        introStageEl.innerHTML = chunk + '<span class="intro-cursor"></span>';
-        c++;
-        setTimeout(typeChar, item.speed);
-      } else {
-        setTimeout(() => {
-          if (idx < sequence.length) {
-            introStageEl.classList.add('out');
-            setTimeout(playNext, 380);
-          } else {
-            finishIntro();
-          }
-        }, item.hold);
-      }
-    }
-    typeChar();
-  }
-  // Act 1: solo large loader orb for 1.4s, then fade out and start phrases
-  setTimeout(() => {
-    if (!introSplash || introSplash.dataset.done) return;
-    introOrbEl.style.opacity = '0';
-    introOrbEl.style.transform = 'scale(0.88)';
-    setTimeout(() => {
-      if (introSplash.dataset.done) return;
-      introOrbEl.style.display = 'none';
-      introStageEl.style.display = 'block';
-      introBarEl.style.display = 'block';
-      playNext();
-    }, 480);
-  }, 1400);
-})();
-
-function finishIntro() {
-  if (!introSplash || introSplash.dataset.done) return;
-  introSplash.dataset.done = '1';
-  introSplash.classList.add('fade-out');
-  app.classList.add('ready');
-  setTimeout(() => introSplash.remove(), 900);
-}
-introSplash.onclick = finishIntro;
-
-renderSidebar();
-renderChat();
-</script>
+</footer>
 </body>
 </html>

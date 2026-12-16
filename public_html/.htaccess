@@ -1,4 +1,4 @@
 RewriteEngine On
 RewriteRule ^admin/?$ admin.html [L]
-RewriteRule ^landing/?$ landing.html [L]
-RewriteRule ^lp/?$ landing.html [L]
+RewriteRule ^landing/?$ index.html [L]
+RewriteRule ^lp/?$ index.html [L]
