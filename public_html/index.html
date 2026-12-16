@@ -695,7 +695,65 @@
       <div id="authStatus" class="modal-status"></div>
       <button class="auth-submit" id="btnAuthSubmit" type="submit">Entrar agora →</button>
     </form>
-    <button class="auth-skip" id="btnCloseAuth" type="button">Continuar sem conta</button>
+    <p style="text-align:center;font-size:11.5px;color:var(--text-muted);">Acesso exclusivo para usuários cadastrados · Conta Free inclui 1h de teste.</p>
+  </div>
+</div>
+
+<!-- Modal Paywall / Planos de Assinatura -->
+<div class="modal-bg" id="paywallModal" style="z-index:130;">
+  <div class="modal auth-card" style="width:min(760px,100%);max-height:92dvh;overflow-y:auto;">
+    <div class="auth-brand">
+      <div class="auth-logo-badge">⚡</div>
+      <h2>Seu teste grátis de 1 hora terminou</h2>
+      <p>Escolha um plano para desbloquear acesso ilimitado 24/7 ao <strong>Africa/Claw</strong>, todos os modelos, anexos multimodais, Skills, Plugins e GitHub.</p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
+      <div style="background:rgba(217,119,87,.12);border:1.5px solid var(--accent);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;">
+        <span style="font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;">Mais popular</span>
+        <strong style="font-family:'Space Grotesk',sans-serif;font-size:19px;">Semanal</strong>
+        <div style="font-size:26px;font-weight:800;color:var(--text);">R$ 19,90<span style="font-size:12px;font-weight:400;color:var(--text-muted);">/semana</span></div>
+        <ul style="font-size:12.5px;color:var(--text-muted);padding-left:16px;line-height:1.6;">
+          <li>Acesso ilimitado 24/7</li>
+          <li>Todos os modelos (Gemini, Groq, OpenRouter)</li>
+          <li>Fotos, PDFs, código + Export `.md`/JSON</li>
+          <li>Skills & Plugins + GitHub</li>
+        </ul>
+        <a href="https://wa.me/?text=Quero%20assinar%20o%20plano%20Semanal%20R$19,90%20do%20Africa/Claw" target="_blank" class="auth-submit" style="text-align:center;text-decoration:none;margin-top:auto;">Assinar Semanal</a>
+      </div>
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;">
+        <span style="font-size:11px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.06em;">Economize 25%</span>
+        <strong style="font-family:'Space Grotesk',sans-serif;font-size:19px;">Mensal</strong>
+        <div style="font-size:26px;font-weight:800;color:var(--text);">R$ 59,90<span style="font-size:12px;font-weight:400;color:var(--text-muted);">/mês</span></div>
+        <ul style="font-size:12.5px;color:var(--text-muted);padding-left:16px;line-height:1.6;">
+          <li>Tudo do plano Semanal</li>
+          <li>Até 16.384 tokens por resposta</li>
+          <li>Prioridade de velocidade</li>
+          <li>Suporte direto no WhatsApp</li>
+        </ul>
+        <a href="https://wa.me/?text=Quero%20assinar%20o%20plano%20Mensal%20R$59,90%20do%20Africa/Claw" target="_blank" class="btn-ghost" style="text-align:center;text-decoration:none;margin-top:auto;font-weight:600;">Assinar Mensal</a>
+      </div>
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;">
+        <span style="font-size:11px;font-weight:700;color:#fcc8a6;text-transform:uppercase;letter-spacing:.06em;">Melhor valor</span>
+        <strong style="font-family:'Space Grotesk',sans-serif;font-size:19px;">Anual</strong>
+        <div style="font-size:26px;font-weight:800;color:var(--text);">R$ 499<span style="font-size:12px;font-weight:400;color:var(--text-muted);">/ano</span></div>
+        <ul style="font-size:12.5px;color:var(--text-muted);padding-left:16px;line-height:1.6;">
+          <li>Tudo do plano Mensal</li>
+          <li>Tokens máximos + Webhooks VIP</li>
+          <li>Acesso antecipado a novos modelos</li>
+          <li>Licença corporativa exclusiva</li>
+        </ul>
+        <a href="https://wa.me/?text=Quero%20assinar%20o%20plano%20Anual%20R$499%20do%20Africa/Claw" target="_blank" class="btn-ghost" style="text-align:center;text-decoration:none;margin-top:auto;font-weight:600;">Assinar Anual</a>
+      </div>
+    </div>
+
+    <div style="border-top:1px solid var(--border);padding-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <input id="redeemCodeInp" placeholder="Já tem uma chave? Digite AFRC-XXXX-XXXX-XXXX" style="flex:1;min-width:200px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;" />
+      <button class="btn-primary" id="btnRedeemLicense" type="button" style="padding:10px 16px;">Ativar licença</button>
+    </div>
+    <div id="redeemStatus" class="modal-status"></div>
   </div>
 </div>
 
@@ -1554,6 +1612,8 @@ inp.addEventListener('keydown', ev => {
 
 document.getElementById('composerForm').addEventListener('submit', async ev => {
   ev.preventDefault();
+  if (!currentUser) { authModal.classList.add('open'); return; }
+  if (currentUser.trial_expired && !currentUser.is_admin && !currentUser.is_paid) { paywallModal.classList.add('open'); return; }
   const text = inp.value.trim();
   if ((!text && !pendingFiles.length) || sendBtn.disabled) return;
   inp.value = '';
@@ -2031,13 +2091,60 @@ document.getElementById('btnTogglePass').onclick = () => {
 document.getElementById('tabLogin').onclick = () => setAuthMode('login');
 document.getElementById('tabRegister').onclick = () => setAuthMode('register');
 document.getElementById('btnOpenAuth').onclick = () => { if (!currentUser) authModal.classList.add('open'); else openApiModal(); };
-document.getElementById('btnCloseAuth').onclick = () => authModal.classList.remove('open');
+
+const paywallModal = document.getElementById('paywallModal');
+let trialInterval = null;
+
+function enforceTrialGuard(user) {
+  clearInterval(trialInterval);
+  if (!user || user.is_admin || user.is_paid) {
+    paywallModal.classList.remove('open');
+    return;
+  }
+  let rem = Number(user.trial_remaining_sec || 0);
+  function tick() {
+    if (rem <= 0) {
+      clearInterval(trialInterval);
+      metricsEl.textContent = '⏳ Teste expirado';
+      paywallModal.classList.add('open');
+      return;
+    }
+    const mins = Math.ceil(rem / 60);
+    metricsEl.textContent = `⏳ Teste grátis: ${mins}m`;
+    rem--;
+  }
+  tick();
+  trialInterval = setInterval(tick, 1000);
+}
+
+document.getElementById('btnRedeemLicense').onclick = async () => {
+  const code = document.getElementById('redeemCodeInp').value.trim();
+  const st = document.getElementById('redeemStatus');
+  st.textContent = 'Validando licença...';
+  try {
+    const r = await fetch('auth.php?action=redeem_license', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Auth-Token': authToken },
+      body: JSON.stringify({ code })
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.error || 'Licença inválida');
+    st.style.color = 'var(--green)';
+    st.textContent = '✓ Licença ativada! Acesso liberado.';
+    applySqlUser(d.user, null);
+    setTimeout(() => paywallModal.classList.remove('open'), 900);
+  } catch (e) {
+    st.style.color = 'var(--red)';
+    st.textContent = e.message;
+  }
+};
 
 function applySqlUser(user, state) {
   currentUser = user;
-  const isAdmin = (user.email || '').toLowerCase() === 'agenciaafricaweb@gmail.com' || user.role === 'admin';
+  const isAdmin = (user.email || '').toLowerCase() === 'agenciaafricaweb@gmail.com' || user.role === 'admin' || user.is_admin;
   const admBtn = document.getElementById('btnAdminLink');
   if (admBtn) admBtn.style.display = isAdmin ? 'inline-block' : 'none';
+  enforceTrialGuard(user);
   const initials = (user.name || 'AF').split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase();
   userAvatar.textContent = initials;
   userNameLabel.textContent = user.name;
