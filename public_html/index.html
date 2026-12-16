@@ -295,24 +295,41 @@
     width: 0; border-right: 4px solid var(--accent); padding-right: 4px;
     text-shadow: 0 0 36px rgba(217, 119, 87, .35);
     animation:
-      introType 1.25s steps(12, end) .2s forwards,
-      introCaret .65s step-end infinite;
+      introType 1.05s steps(12, end) .15s forwards,
+      introCaretHide .05s linear 1.25s forwards;
   }
   .intro-logo .slash { color: var(--accent); }
+  .intro-sub {
+    font-family: var(--mono); font-size: clamp(12px, 2.8vw, 20px); font-weight: 700;
+    letter-spacing: .14em; color: var(--accent); text-align: center;
+    white-space: nowrap; overflow: hidden; display: inline-block;
+    width: 0; border-right: 3px solid transparent; padding-right: 3px;
+    text-shadow: 0 0 22px rgba(217, 119, 87, .45);
+    animation:
+      introSubType 1.45s steps(36, end) 1.3s forwards,
+      introCaret .6s step-end 1.3s infinite;
+  }
   .intro-bar {
-    width: min(220px, 55vw); height: 2px; background: rgba(255,255,255,.08);
+    width: min(260px, 60vw); height: 2px; background: rgba(255,255,255,.08);
     border-radius: 999px; overflow: hidden; opacity: 0;
     animation: introBarIn .35s ease .3s forwards;
   }
   .intro-bar-fill {
     height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), #f0a184);
-    animation: introFill 1.7s cubic-bezier(.4,0,.2,1) .35s forwards;
+    animation: introFill 2.8s cubic-bezier(.4,0,.2,1) .35s forwards;
   }
   .app { opacity: 0; transition: opacity .85s ease; }
   .app.ready { opacity: 1; }
   @keyframes introType {
     from { width: 0; }
     to { width: 13.6ch; }
+  }
+  @keyframes introCaretHide {
+    to { border-right-color: transparent; }
+  }
+  @keyframes introSubType {
+    from { width: 0; border-right-color: var(--accent); }
+    to { width: 41ch; border-right-color: var(--accent); }
   }
   @keyframes introCaret {
     0%, 100% { border-color: var(--accent); }
@@ -340,6 +357,7 @@
 <body>
 <div class="intro-splash" id="introSplash" title="Clique para entrar">
   <div class="intro-logo">AFRICA<span class="slash">/</span>CODER</div>
+  <div class="intro-sub">SEM BARREIRAS, VOCÊ DITA AS REGRAS!</div>
   <div class="intro-bar"><div class="intro-bar-fill"></div></div>
 </div>
 <div class="app" id="app">
@@ -1918,7 +1936,7 @@ function finishIntro() {
   setTimeout(() => introSplash.remove(), 900);
 }
 introSplash.onclick = finishIntro;
-setTimeout(finishIntro, 2100);
+setTimeout(finishIntro, 3300);
 
 renderSidebar();
 renderChat();
