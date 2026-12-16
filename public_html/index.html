@@ -127,23 +127,66 @@
     max-width: 85%; font-size: 15px; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
   }
   .msg-bubble.assistant {
-    color: var(--text); font-size: 15.5px; line-height: 1.68; word-break: break-word; padding: 2px 4px;
+    color: var(--text); font-size: 15px; line-height: 1.65; word-break: break-word; padding: 0; width: 100%;
   }
-  .msg-bubble.assistant p { margin-bottom: 10px; }
+  .bot-card {
+    background: #2b2b28; border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+    box-shadow: 0 4px 18px rgba(0,0,0,.18); transition: border-color .15s;
+  }
+  .bot-card:hover { border-color: var(--border-focus); }
+  .bot-card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 14px; background: #232320; border-bottom: 1px solid var(--border);
+    font-size: 12px; color: var(--text-muted);
+  }
+  .bot-card-title { display: flex; align-items: center; gap: 7px; font-weight: 600; color: var(--text); }
+  .bot-card-title .star { color: var(--accent); font-size: 14px; }
+  .bot-card-actions { display: flex; align-items: center; gap: 4px; }
+  .card-act-btn {
+    border: 1px solid transparent; background: transparent; color: var(--text-muted);
+    padding: 3px 8px; border-radius: 6px; font-size: 11.5px; cursor: pointer; transition: all .15s;
+  }
+  .card-act-btn:hover { background: var(--surface-hover); color: var(--text); border-color: var(--border); }
+  .bot-card-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .bot-card.collapsed .bot-card-body { display: none; }
+  .sec-card {
+    border: 1px solid var(--border); border-radius: 12px; background: #222220; overflow: hidden; margin: 4px 0;
+  }
+  .sec-card summary {
+    padding: 9px 13px; cursor: pointer; font-weight: 600; font-size: 14px; color: var(--text);
+    list-style: none; display: flex; align-items: center; justify-content: space-between; user-select: none;
+    background: rgba(255,255,255,.02);
+  }
+  .sec-card summary::-webkit-details-marker { display: none; }
+  .sec-card summary::after { content: '▾'; color: var(--accent); font-size: 12px; transition: transform .15s; }
+  .sec-card:not([open]) summary::after { transform: rotate(-90deg); }
+  .sec-body { padding: 10px 13px 12px; border-top: 1px solid var(--border); }
+  .callout {
+    border-left: 3px solid var(--accent); background: var(--accent-dim);
+    padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 6px 0; font-size: 14px;
+  }
+  .chk-item { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0; cursor: pointer; }
+  .chk-item input { margin-top: 4px; accent-color: var(--accent); cursor: pointer; }
+  .chk-item input:checked + span { text-decoration: line-through; color: var(--text-muted); }
+  .msg-bubble.assistant p { margin-bottom: 8px; }
   .msg-bubble.assistant p:last-child { margin-bottom: 0; }
+  .msg-bubble.assistant ul { padding-left: 20px; margin: 6px 0; }
+  .msg-bubble.assistant li { margin: 3px 0; }
   .msg-bubble.assistant code {
     font-family: var(--mono); font-size: 13px; background: var(--surface);
     padding: 2px 5px; border-radius: 5px;
   }
   .code-wrap {
-    margin: 12px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: var(--code-bg);
+    margin: 8px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: var(--code-bg);
   }
+  .code-wrap.code-collapsed pre { display: none; }
   .code-bar {
     display: flex; align-items: center; justify-content: space-between; padding: 6px 12px;
     background: #20201e; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 11.5px; color: var(--text-muted);
   }
+  .code-bar-acts { display: flex; gap: 10px; align-items: center; }
   .copy-btn { border: 0; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 11.5px; font-family: var(--sans); }
-  .copy-btn:hover { color: var(--text); }
+  .copy-btn:hover { color: var(--accent); }
   .code-wrap pre { padding: 12px 14px; overflow-x: auto; font-family: var(--mono); font-size: 13px; line-height: 1.5; }
   .code-wrap pre code { background: transparent; padding: 0; }
 
@@ -859,21 +902,97 @@ function renderSidebar() {
   });
 }
 
-function renderMarkdown(text) {
-  const parts = text.split(/(```[\s\S]*?```)/g);
-  return parts.map(part => {
-    if (part.startsWith('```') && part.endsWith('```')) {
-      const m = part.slice(3, -3).match(/^([a-zA-Z0-9_+-]*)\n?([\s\S]*)$/);
-      const lang = (m && m[1]) || 'code';
-      const code = (m && m[2]) || '';
-      return `<div class="code-wrap"><div class="code-bar"><span>${escapeHtml(lang)}</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div><pre><code>${escapeHtml(code)}</code></pre></div>`;
+function renderInlineBlock(raw) {
+  const lines = raw.split('\n');
+  let out = [];
+  for (const line of lines) {
+    const chk = line.match(/^\s*-\s*\[( |x|X)\]\s+(.*)$/);
+    if (chk) {
+      const checked = chk[1].toLowerCase() === 'x' ? 'checked' : '';
+      out.push(`<label class="chk-item"><input type="checkbox" ${checked} /><span>${formatInline(chk[2])}</span></label>`);
+      continue;
     }
-    return escapeHtml(part)
-      .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-      .replace(/\n\n+/g, '</p><p>')
-      .replace(/\n/g, '<br>');
+    if (/^\s*>\s+/.test(line)) {
+      out.push(`<div class="callout">${formatInline(line.replace(/^\s*>\s+/, ''))}</div>`);
+      continue;
+    }
+    if (/^\s*[-*]\s+/.test(line)) {
+      out.push(`<div style="padding-left:14px;text-indent:-10px;">• ${formatInline(line.replace(/^\s*[-*]\s+/, ''))}</div>`);
+      continue;
+    }
+    if (!line.trim()) {
+      out.push('<div style="height:6px;"></div>');
+    } else {
+      out.push(`<div>${formatInline(line)}</div>`);
+    }
+  }
+  return out.join('');
+}
+
+function formatInline(s) {
+  return escapeHtml(s)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+}
+
+function renderMarkdown(text) {
+  // Split into sections by ## / ### headings (outside code fences)
+  const codeTokens = [];
+  const masked = text.replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+    const idx = codeTokens.length;
+    const linesCount = code.trim() ? code.trim().split('\n').length : 0;
+    codeTokens.push(
+      `<div class="code-wrap"><div class="code-bar"><span>${escapeHtml(lang || 'code')} · ${linesCount} linhas</span><div class="code-bar-acts"><button class="copy-btn" onclick="toggleCode(this)">Recolher</button><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div></div><pre><code>${escapeHtml(code)}</code></pre></div>`
+    );
+    return `@@CODE_${idx}@@`;
+  });
+
+  const sections = masked.split(/(?=^#{2,3}\s+)/m);
+  const rendered = sections.map(sec => {
+    const hm = sec.match(/^#{2,3}\s+(.+)\n?([\s\S]*)$/);
+    if (hm) {
+      const title = formatInline(hm[1].trim());
+      const body = renderInlineBlock(hm[2].trim());
+      return `<details class="sec-card" open><summary>${title}</summary><div class="sec-body">${body}</div></details>`;
+    }
+    return renderInlineBlock(sec.trim());
   }).join('');
+
+  return rendered.replace(/@@CODE_(\d+)@@/g, (_, i) => codeTokens[Number(i)] || '');
+}
+
+window.toggleCode = function(btn) {
+  const wrap = btn.closest('.code-wrap');
+  wrap.classList.toggle('code-collapsed');
+  btn.textContent = wrap.classList.contains('code-collapsed') ? 'Expandir' : 'Recolher';
+};
+
+window.toggleBotCard = function(btn) {
+  const card = btn.closest('.bot-card');
+  card.classList.toggle('collapsed');
+  btn.textContent = card.classList.contains('collapsed') ? '▸ Expandir' : '▾ Recolher';
+};
+
+window.copyBotMsg = function(btn) {
+  const raw = btn.closest('.bot-card').dataset.raw || '';
+  navigator.clipboard.writeText(raw);
+  btn.textContent = '✓ Copiado';
+  setTimeout(() => btn.textContent = 'Copiar', 1200);
+};
+
+function wrapBotCardHtml(rawText, modelName) {
+  const safeRaw = escapeHtml(rawText).replace(/"/g, '&quot;');
+  return `<div class="bot-card" data-raw="${safeRaw}">
+    <div class="bot-card-head">
+      <div class="bot-card-title"><span class="star">✦</span><span>Africa/Claw</span><span style="font-weight:400;color:var(--text-muted);font-size:11px;">· ${escapeHtml(modelName || modelSelect.value)}</span></div>
+      <div class="bot-card-actions">
+        <button class="card-act-btn" type="button" onclick="copyBotMsg(this)">Copiar</button>
+        <button class="card-act-btn" type="button" onclick="toggleBotCard(this)">▾ Recolher</button>
+      </div>
+    </div>
+    <div class="bot-card-body">${renderMarkdown(rawText)}</div>
+  </div>`;
 }
 
 window.copyCode = function(btn) {
@@ -968,7 +1087,7 @@ function renderChat() {
     const bub = document.createElement('div');
     bub.className = 'msg-bubble ' + m.role;
     if (m.role === 'assistant') {
-      bub.innerHTML = '<p>' + renderMarkdown(m.content) + '</p>';
+      bub.innerHTML = wrapBotCardHtml(m.content, m.model);
     } else {
       if (m.attachments && m.attachments.length) {
         const attsDiv = document.createElement('div');
@@ -1083,7 +1202,7 @@ document.getElementById('composerForm').addEventListener('submit', async ev => {
           const delta = j.choices?.[0]?.delta?.content || j.choices?.[0]?.message?.content || '';
           if (delta) {
             full += delta;
-            botBubble.innerHTML = '<p>' + renderMarkdown(full) + '</p>';
+            botBubble.innerHTML = wrapBotCardHtml(full, modelSelect.value);
             messagesEl.scrollTop = messagesEl.scrollHeight;
           }
         } catch {}
