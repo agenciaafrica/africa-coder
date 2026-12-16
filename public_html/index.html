@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Africa/Claw</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #262624;
@@ -342,25 +345,21 @@
   }
   .intro-splash.fade-out { opacity: 0; transform: scale(1.04); pointer-events: none; }
   .intro-logo {
-    font-family: var(--mono); font-size: clamp(30px, 7.5vw, 76px); font-weight: 700;
-    letter-spacing: .12em; color: var(--text); text-align: center;
-    white-space: nowrap; overflow: hidden; display: inline-block;
-    width: 0; border-right: 4px solid var(--accent); padding-right: 4px;
+    font-family: 'Space Grotesk', var(--sans); font-size: clamp(34px, 8.5vw, 78px); font-weight: 700;
+    letter-spacing: .06em; color: var(--text); text-align: center; line-height: 1.1;
+    min-height: 1.15em; padding: 0 16px;
     text-shadow: 0 0 36px rgba(217, 119, 87, .35);
-    animation:
-      introType 1.05s steps(12, end) .15s forwards,
-      introCaretHide .05s linear 1.25s forwards;
   }
   .intro-logo .slash { color: var(--accent); }
   .intro-sub {
-    font-family: var(--mono); font-size: clamp(12px, 2.8vw, 20px); font-weight: 700;
-    letter-spacing: .14em; color: var(--accent); text-align: center;
-    white-space: nowrap; overflow: hidden; display: inline-block;
-    width: 0; border-right: 3px solid transparent; padding-right: 3px;
-    text-shadow: 0 0 22px rgba(217, 119, 87, .45);
-    animation:
-      introSubType 1.45s steps(36, end) 1.3s forwards,
-      introCaret .6s step-end 1.3s infinite;
+    font-family: 'Space Grotesk', var(--sans); font-size: clamp(13px, 3.2vw, 21px); font-weight: 500;
+    letter-spacing: .12em; color: #fcc8a6; text-align: center; line-height: 1.4;
+    max-width: 90vw; min-height: 1.5em; padding: 0 16px;
+    text-shadow: 0 0 22px rgba(217, 119, 87, .42);
+  }
+  .intro-cursor {
+    display: inline-block; width: 3px; height: .95em; background: var(--accent);
+    margin-left: 4px; vertical-align: -2px; animation: introCaret .65s step-end infinite;
   }
   .intro-bar {
     width: min(260px, 60vw); height: 2px; background: rgba(255,255,255,.08);
@@ -460,17 +459,15 @@
 </head>
 <body>
 <div class="intro-splash" id="introSplash" title="Clique para entrar">
-  <div class="ai-loader-orb" style="width:168px;height:168px;font-size:16px;letter-spacing:.12em;margin-bottom:6px;">
-    <span class="ai-loader-letter" style="animation-delay:0.0s">A</span>
-    <span class="ai-loader-letter" style="animation-delay:0.1s">F</span>
-    <span class="ai-loader-letter" style="animation-delay:0.2s">R</span>
-    <span class="ai-loader-letter" style="animation-delay:0.3s">I</span>
-    <span class="ai-loader-letter" style="animation-delay:0.4s">C</span>
-    <span class="ai-loader-letter" style="animation-delay:0.5s">A</span>
+  <div class="ai-loader-orb" style="width:148px;height:148px;font-family:'Space Grotesk',sans-serif;font-size:15px;letter-spacing:.18em;margin-bottom:4px;">
+    <span class="ai-loader-letter" style="animation-delay:0.0s">C</span>
+    <span class="ai-loader-letter" style="animation-delay:0.1s">L</span>
+    <span class="ai-loader-letter" style="animation-delay:0.2s">A</span>
+    <span class="ai-loader-letter" style="animation-delay:0.3s">W</span>
     <div class="ai-loader-circle"></div>
   </div>
-  <div class="intro-logo">AFRICA<span class="slash">/</span>CODER</div>
-  <div class="intro-sub">SEM BARREIRAS, VOCÊ DITA AS REGRAS!</div>
+  <div class="intro-logo" id="introLogoText"></div>
+  <div class="intro-sub" id="introSubText"></div>
   <div class="intro-bar"><div class="intro-bar-fill"></div></div>
 </div>
 <div class="app" id="app">
@@ -2116,8 +2113,35 @@ inp.addEventListener('blur', () => { ppcCaret.style.display = ''; });
   setTimeout(tick, 900);
 })();
 
-// Intro splash cross-fade
+// Intro splash JS typewriter (never clips on any screen) + cross-fade
 const introSplash = document.getElementById('introSplash');
+const introLogoEl = document.getElementById('introLogoText');
+const introSubEl = document.getElementById('introSubText');
+(function runIntroTypewriter() {
+  const titleStr = 'AFRICA/CODER';
+  const subStr = 'SEM BARREIRAS, VOCÊ DITA AS REGRAS!';
+  let i = 0, j = 0;
+  function typeTitle() {
+    if (i <= titleStr.length) {
+      const part = titleStr.slice(0, i).replace('/', '<span class="slash">/</span>');
+      introLogoEl.innerHTML = part + '<span class="intro-cursor"></span>';
+      i++;
+      setTimeout(typeTitle, 65);
+    } else {
+      introLogoEl.innerHTML = 'AFRICA<span class="slash">/</span>CODER';
+      setTimeout(typeSub, 140);
+    }
+  }
+  function typeSub() {
+    if (j <= subStr.length) {
+      introSubEl.innerHTML = escapeHtml(subStr.slice(0, j)) + '<span class="intro-cursor"></span>';
+      j++;
+      setTimeout(typeSub, 34);
+    }
+  }
+  setTimeout(typeTitle, 180);
+})();
+
 function finishIntro() {
   if (!introSplash || introSplash.dataset.done) return;
   introSplash.dataset.done = '1';
@@ -2126,7 +2150,7 @@ function finishIntro() {
   setTimeout(() => introSplash.remove(), 900);
 }
 introSplash.onclick = finishIntro;
-setTimeout(finishIntro, 3300);
+setTimeout(finishIntro, 3600);
 
 renderSidebar();
 renderChat();
