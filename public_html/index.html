@@ -521,6 +521,14 @@
 
     <div class="modal-status" id="modalStatus"></div>
 
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:11.5px;color:var(--text-muted);display:flex;flex-direction:column;gap:6px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="color:var(--text);">Endpoint LLM API (OpenAI-compatible)</strong>
+        <button class="card-act-btn" type="button" onclick="navigator.clipboard.writeText('https://agenciaafrica.com.br/api.php?p=/v1/chat/completions');this.textContent='✓ Copiado';setTimeout(()=>this.textContent='Copiar URL',1200);">Copiar URL</button>
+      </div>
+      <code style="font-family:var(--mono);color:var(--accent);word-break:break-all;">https://agenciaafrica.com.br/api.php?p=/v1/chat/completions</code>
+    </div>
+
     <div class="modal-actions">
       <button class="btn-ghost" id="btnDetectModels" type="button">↻ Detectar modelos</button>
       <button class="btn-primary" id="btnSaveApi" type="button">Salvar e aplicar</button>
@@ -788,14 +796,14 @@ const FREE_PROVIDER_DEFAULTS = {
   },
   openhands: {
     url: 'https://llm-proxy.app.all-hands.dev/v1',
-    helpText: 'Chave OpenHands já integrada no servidor ✓',
-    helpUrl: 'https://app.all-hands.dev',
+    helpText: 'Gerar LLM API Key do OpenHands ↗',
+    helpUrl: 'https://app.all-hands.dev/settings/api-keys',
     models: [
       { id: 'openhands/claude-sonnet-4-5', label: 'OpenHands · Claude Sonnet 4.5' },
       { id: 'openhands/gpt-5', label: 'OpenHands · GPT-5' },
       { id: 'openhands/gemini-2.5-pro', label: 'OpenHands · Gemini 2.5 Pro' }
     ],
-    autoConnect: true
+    autoConnect: false
   },
   groq: {
     url: 'https://api.groq.com/openai/v1',
