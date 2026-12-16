@@ -457,15 +457,15 @@
 </head>
 <body>
 <div class="intro-splash" id="introSplash" title="Clique para entrar">
-  <div class="ai-loader-orb" style="width:148px;height:148px;font-family:'Space Grotesk',sans-serif;font-size:15px;letter-spacing:.18em;margin-bottom:4px;">
+  <div class="ai-loader-orb" id="introOrb" style="width:200px;height:200px;font-family:'Space Grotesk',sans-serif;font-size:18px;letter-spacing:.22em;transition:opacity .5s ease,transform .5s ease;">
     <span class="ai-loader-letter" style="animation-delay:0.0s">C</span>
     <span class="ai-loader-letter" style="animation-delay:0.1s">L</span>
     <span class="ai-loader-letter" style="animation-delay:0.2s">A</span>
     <span class="ai-loader-letter" style="animation-delay:0.3s">W</span>
     <div class="ai-loader-circle"></div>
   </div>
-  <div class="intro-stage-text is-brand" id="introStageText"></div>
-  <div class="intro-bar"><div class="intro-bar-fill" style="animation-duration:4.6s;"></div></div>
+  <div class="intro-stage-text is-brand" id="introStageText" style="display:none;"></div>
+  <div class="intro-bar" id="introBar" style="display:none;"><div class="intro-bar-fill" style="animation-duration:4.4s;"></div></div>
 </div>
 <div class="app" id="app">
   <div class="backdrop" id="backdrop"></div>
@@ -2110,9 +2110,11 @@ inp.addEventListener('blur', () => { ppcCaret.style.display = ''; });
   setTimeout(tick, 900);
 })();
 
-// Intro splash phrase-by-phrase typewriter + cross-fade
+// Intro splash: solo large orb first -> fade out -> phrase-by-phrase typewriter -> cross-fade
 const introSplash = document.getElementById('introSplash');
+const introOrbEl = document.getElementById('introOrb');
 const introStageEl = document.getElementById('introStageText');
+const introBarEl = document.getElementById('introBar');
 (function runIntroPhrases() {
   const sequence = [
     { text: 'AFRICA/CODER', cls: 'is-brand', speed: 55, hold: 750 },
@@ -2147,7 +2149,19 @@ const introStageEl = document.getElementById('introStageText');
     }
     typeChar();
   }
-  setTimeout(playNext, 220);
+  // Act 1: solo large loader orb for 1.4s, then fade out and start phrases
+  setTimeout(() => {
+    if (!introSplash || introSplash.dataset.done) return;
+    introOrbEl.style.opacity = '0';
+    introOrbEl.style.transform = 'scale(0.88)';
+    setTimeout(() => {
+      if (introSplash.dataset.done) return;
+      introOrbEl.style.display = 'none';
+      introStageEl.style.display = 'block';
+      introBarEl.style.display = 'block';
+      playNext();
+    }, 480);
+  }, 1400);
 })();
 
 function finishIntro() {
