@@ -1306,8 +1306,12 @@ document.getElementById('composerForm').addEventListener('submit', async ev => {
   let full = '';
 
   try {
+    const ext = await runRealExtensions(text);
+    if (ext.badges.length) {
+      metricsEl.textContent = ext.badges.slice(0, 4).join(' · ');
+    }
     const apiMessages = [
-      { role: 'system', content: buildEffectiveSystemPrompt(text) },
+      { role: 'system', content: ext.systemPrompt },
       ...cur.messages.slice(0, -1).map(m => ({ role: m.role, content: buildApiMessageContent(m) }))
     ];
     const resp = await fetch('api.php?p=/v1/chat/completions', {
@@ -1435,15 +1439,32 @@ function renderPluginsList() {
     row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--bg);';
     row.innerHTML = `
       <div style="min-width:0;flex:1;">
-        <div style="font-size:13px;font-weight:600;color:var(--text);">${escapeHtml(p.name)} ${p.url ? '<span style="font-size:11px;color:var(--text-muted);">(' + escapeHtml(p.url) + ')</span>' : ''}</div>
-        <div style="font-size:11.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.instructions)}</div>
+        <div style="font-size:13px;font-weight:600;color:var(--text);">${escapeHtml(p.name)} ${p.url ? '<span style="font-size:11px;color:var(--green);">[API real]</span>' : ''}</div>
+        <div style="font-size:11.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.url || p.instructions)}</div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;">
+        ${p.url ? '<button class="card-act-btn test-pl-btn" type="button" title="Testar endpoint">▶</button>' : ''}
         <input type="checkbox" ${p.enabled ? 'checked' : ''} title="Ativar/desativar" />
-        <button class="icon-btn" style="width:26px;height:26px;font-size:12px;" title="Remover">✕</button>
+        <button class="icon-btn rm-pl-btn" style="width:26px;height:26px;font-size:12px;" title="Remover">✕</button>
       </div>`;
+    const testBtn = row.querySelector('.test-pl-btn');
+    if (testBtn) {
+      testBtn.onclick = async () => {
+        testBtn.textContent = '...';
+        try {
+          const r = await fetch('plugin_exec.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: p.url, method: 'GET', query: 'ping' })
+          });
+          const d = await r.json();
+          alert(`Plugin "${p.name}" → HTTP ${d.status}\n\n${(d.data || d.error || '').slice(0, 400)}`);
+        } catch (e) { alert('Erro: ' + e.message); }
+        finally { testBtn.textContent = '▶'; }
+      };
+    }
     row.querySelector('input').onchange = ev => { p.enabled = ev.target.checked; saveExt(); };
-    row.querySelector('button').onclick = () => { plugins = plugins.filter(x => x.id !== p.id); saveExt(); renderPluginsList(); };
+    row.querySelector('.rm-pl-btn').onclick = () => { plugins = plugins.filter(x => x.id !== p.id); saveExt(); renderPluginsList(); };
     el.appendChild(row);
   });
 }
@@ -1492,17 +1513,57 @@ document.getElementById('btnAddPlugin').onclick = () => {
   saveExt(); renderPluginsList();
 };
 
-function buildEffectiveSystemPrompt(userText) {
+function matchAutoSkill(s, userText) {
+  if (!s.enabled) return false;
+  if (s.always) return true;
+  const low = (userText || '').toLowerCase();
+  if (s.slash && low.includes(s.slash.toLowerCase())) return true;
+  if (s.id === 'build' && /\b(crie|criar|construa|construir|monte|gerar app|fazer site|fazer sistema)\b/i.test(low)) return true;
+  if (s.id === 'fix' && /\b(erro|bug|corrija|corrigir|consertar|quebrou|falha|exception|traceback)\b/i.test(low)) return true;
+  return false;
+}
+
+async function runRealExtensions(userText) {
   let sys = apiCfg.systemPrompt || PERSONA_PROMPTS.n3on;
-  const activeSkills = skills.filter(s => s.enabled && (s.always || (s.slash && userText.includes(s.slash))));
-  if (activeSkills.length) {
-    sys += '\n\n[SKILLS ATIVAS]\n' + activeSkills.map(s => `- ${s.name} (${s.slash}): ${s.instructions}`).join('\n');
+  const triggeredSkills = skills.filter(s => matchAutoSkill(s, userText));
+  const badges = [];
+
+  if (triggeredSkills.length) {
+    sys += '\n\n[SKILLS EXECUTADAS AUTOMATICAMENTE]\n' + triggeredSkills.map(s => `- ${s.name} (${s.slash}): ${s.instructions}`).join('\n');
+    triggeredSkills.forEach(s => badges.push(`⚡ ${s.slash}`));
   }
+
   const activePlugins = plugins.filter(p => p.enabled);
   if (activePlugins.length) {
-    sys += '\n\n[PLUGINS ATIVOS]\n' + activePlugins.map(p => `- ${p.name}${p.url ? ' [' + p.url + ']' : ''}: ${p.instructions}`).join('\n');
+    const pluginBlocks = [];
+    for (const p of activePlugins) {
+      let liveData = '';
+      if (p.url && /^https?:\/\//i.test(p.url)) {
+        try {
+          const r = await fetch('plugin_exec.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              url: p.url,
+              method: 'POST',
+              payload: { query: userText, plugin: p.name, user: currentUser?.email || 'guest' }
+            })
+          });
+          const d = await r.json();
+          if (d.data) liveData = `\n  [Dados ao vivo HTTP ${d.status}]: ${d.data.slice(0, 3000)}`;
+          badges.push(`🔌 ${p.name} (${d.status})`);
+        } catch {
+          badges.push(`🔌 ${p.name} (err)`);
+        }
+      } else {
+        badges.push(`🔌 ${p.name}`);
+      }
+      pluginBlocks.push(`- ${p.name}: ${p.instructions}${liveData}`);
+    }
+    sys += '\n\n[PLUGINS EXECUTADOS]\n' + pluginBlocks.join('\n');
   }
-  return sys;
+
+  return { systemPrompt: sys, badges };
 }
 
 saveExt();
